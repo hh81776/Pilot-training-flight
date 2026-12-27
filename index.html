@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <title>谷風信使｜峽谷飛行郵路</title>
 <meta name="claude:search" content="3D 飛行遊戲：駕駛單翼小飛機從高山機場起飛，沿峽谷低飛為七個聚落空投郵件，再減速降落下游跑道；也可駕駛 A-6、F-4、F-14 等軍機，沿義大利海岸對十座無人堡壘練習投彈與機槍掃射。也可縮成遙控機大小穿梭紐約街區：時代廣場、紅磚後巷、布魯克林大橋。三條航線、七種機型、降落練習與風切，支援鍵盤和手機雙搖桿。Browser flight simulator game, bush flying, gunnery range, three.js.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
 <style>
 :root{--ink:#0d1415;--cream:#f7efdf;--dim:#c9c5b8;--amber:#ffb35c;--red:#c9302c;--sf:"Noto Serif TC","Songti TC",serif;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:pan-x pan-y}
+/* 防止誤觸放大與選字；萬一已經放大（.zm），保留雙指縮回去的能力 */
+*{touch-action:pan-x pan-y}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.zm *{touch-action:auto!important}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 h1,h2,b.sf{font-family:var(--sf);font-weight:900;margin:0}
 [hidden]{display:none!important}
@@ -210,25 +212,25 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 <dialog id="dlg"><div class="dlg" id="dlgC"></div></dialog>
 
 <script src="three.min.js"></script>
-<script src="world.js?v=41"></script>
-<script src="city.js?v=41"></script>
-<script src="coast.js?v=41"></script>
-<script src="isle.js?v=41"></script>
-<script src="bay.js?v=41"></script>
-<script src="fire.js?v=41"></script>
-<script src="tamsui.js?v=41"></script>
-<script src="north.js?v=41"></script>
-<script src="wind.js?v=41"></script>
-<script src="plane.js?v=41"></script>
-<script src="t34.js?v=41"></script>
-<script src="a10.js?v=41"></script>
-<script src="jets.js?v=41"></script>
-<script src="c119.js?v=41"></script>
-<script src="rescue.js?v=41"></script>
-<script src="game.js?v=41"></script>
-<script src="lights.js?v=41"></script>
-<script src="range.js?v=41"></script>
-<script src="cockpit.js?v=41"></script>
-<script src="boot.js?v=41"></script>
+<script src="world.js?v=42"></script>
+<script src="city.js?v=42"></script>
+<script src="coast.js?v=42"></script>
+<script src="isle.js?v=42"></script>
+<script src="bay.js?v=42"></script>
+<script src="fire.js?v=42"></script>
+<script src="tamsui.js?v=42"></script>
+<script src="north.js?v=42"></script>
+<script src="wind.js?v=42"></script>
+<script src="plane.js?v=42"></script>
+<script src="t34.js?v=42"></script>
+<script src="a10.js?v=42"></script>
+<script src="jets.js?v=42"></script>
+<script src="c119.js?v=42"></script>
+<script src="rescue.js?v=42"></script>
+<script src="game.js?v=42"></script>
+<script src="lights.js?v=42"></script>
+<script src="range.js?v=42"></script>
+<script src="cockpit.js?v=42"></script>
+<script src="boot.js?v=42"></script>
 </body>
 </html>

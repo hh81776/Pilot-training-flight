@@ -1,3 +1,8 @@
+/* 防止誤觸放大：雙指縮放、連點兩下、Ctrl＋滾輪、飛行中的 Ctrl＋加減號 */
+{ const vv = window.visualViewport, zm = () => !!vv && vv.scale > 1.02, o = { passive: false, capture: true }, no = e => { if (!zm() && e.cancelable) e.preventDefault(); }; const mark = () => document.documentElement.classList.toggle('zm', zm()); if (vv) { vv.addEventListener('resize', mark); mark(); }
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, no, o)); document.addEventListener('touchmove', e => { if (e.touches.length > 1) no(e); }, o); document.addEventListener('dblclick', no, o);
+  let lt = 0, lx = 0, ly = 0; document.addEventListener('touchend', e => { const p = e.changedTouches[0], n = Date.now(); if (!e.target.closest('button,a') && n - lt < 400 && Math.hypot(p.clientX - lx, p.clientY - ly) < 60) no(e); lt = n; lx = p.clientX; ly = p.clientY; }, o);
+  addEventListener('wheel', e => { if (e.ctrlKey) no(e); }, o); addEventListener('keydown', e => { if (e.ctrlKey && mode === 'fly' && /^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code)) e.preventDefault(); }, true); }
 /* 啟動 */
 ui(); $('load').style.setProperty('--p', '35%');
 setTimeout(() => { setPlane0(); }, 60);
