@@ -1,6 +1,7 @@
 /* ───── 駕駛艙（艙內視角專用） ─────
    獨立於機身之外、跟著飛行員眼睛走，機身外殼在艙內視角隱藏，視線不會被機身或撐桿擋住。
-   兩種座艙：'prop' 運輸機與水上飛機（厚門柱、側窗、中央油門座）；'jet' 噴射機（泡形艙罩、抬頭顯示器） */
+   兩種座艙：'prop' 運輸機與水上飛機（厚門柱、側窗、中央油門座）；'jet' 噴射機（泡形艙罩、抬頭顯示器）；
+   'zero'／'p51'／'f86' 老戰機（全圓形指針儀表、反射式瞄準器） */
 const CK = (() => {
   const T = THREE, F = '"Noto Sans TC",sans-serif', built = {}; let cur = null, ratio = 1;
   const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return { c, t, g: c.getContext('2d') }; };
@@ -9,10 +10,13 @@ const CK = (() => {
   const live = cvs(1024, 1024), hudC = cvs(512, 512);
   const TOP = -.165, D = -.8, PX = 1080; /* 面板像素／公尺 */
 
+  /* 老飛機座艙：全圓形指針儀表，沒有螢幕。各機板面與側壁顏色不同 */
+  const RET = { zero: { pan: '#3d4a3c', edge: '#2a342a', side: 0x5f6f4c, in: '#46543f' }, p51: { pan: '#1f2122', edge: '#121314', side: 0x66733f, in: '#292b2c' }, f86: { pan: '#3f4446', edge: '#2a2e30', side: 0x565d60, in: '#4a5053' } };
+
   function build(kind) {
-    const jet = kind === 'jet', root = new T.Group(), dash = new T.Group(); root.add(dash);
+    const jet = kind !== 'prop', ret = RET[kind], ww = !!ret && kind !== 'f86', root = new T.Group(), dash = new T.Group(); root.add(dash);
     const M = (c, r = .85, m = 0, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o));
-    const pad = M(0x1d2022, .95), trim = M(jet ? 0x3a4043 : 0x85867f, .8), trimD = M(jet ? 0x24282b : 0x4a4d4e, .9), blk = M(0x0d0f10, .55), met = M(0xb9bdbf, .35, .7), red = M(0xc62a1c, .5), grip = M(0x15181a, .7);
+    const pad = M(0x1d2022, .95), trim = M(ret ? ret.side : jet ? 0x3a4043 : 0x85867f, .8), trimD = M(jet ? 0x24282b : 0x4a4d4e, .9), blk = M(0x0d0f10, .55), met = M(0xb9bdbf, .35, .7), red = M(0xc62a1c, .5), grip = M(0x15181a, .7);
     const add = (geo, mat, x = 0, y = 0, z = 0, p = dash) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
     const bar = (a, b, r, mat, p = root, sx = 1) => { const d = new V3().subVectors(b, a), m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 18), mat); m.position.addVectors(a, b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); m.scale.x = sx; p.add(m); return m; };
     /* 各區位置（公尺，以眼睛為原點） */
@@ -22,42 +26,67 @@ const CK = (() => {
     const pts = []; for (let i = 0; i <= 60; i++) { const u = -Math.cos(i / 60 * Math.PI), x = cx + hw * u; pts.push([x, top(x)]); }
     /* 面板底圖：灰色金屬板、框、螺絲、旋鈕、保險絲 */
     const W = Math.round((L.x1 - L.x0) * PX), H = Math.round((TOP - y1) * PX), fc = cvs(W, H), em = cvs(W, H), g = fc.g, e = em.g, X = x => (x - L.x0) * PX, Y = y => (TOP - y) * PX;
-    e.fillStyle = '#000'; e.fillRect(0, 0, W, H); const base = jet ? '#3c4347' : '#5d605e', edge = jet ? '#30363a' : '#3e4140';
+    e.fillStyle = '#000'; e.fillRect(0, 0, W, H); const base = ret ? ret.pan : jet ? '#3c4347' : '#5d605e', edge = ret ? ret.edge : jet ? '#30363a' : '#3e4140';
     g.fillStyle = base; g.fillRect(0, 0, W, H); const rd = rng(5); for (let i = 0; i < 16000; i++) { g.fillStyle = rd() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)'; g.fillRect(rd() * W, rd() * H, 2, 2); }
     const both = (fn, col, ecol) => { g.fillStyle = g.strokeStyle = col; fn(g); e.fillStyle = e.strokeStyle = ecol || col; fn(e); };
     const lbl = (t, x, y, s = 15) => both(q => { q.font = `500 ${s}px ${F}`; q.textAlign = 'center'; q.fillText(t, x, y); }, '#f0ece0', '#b8d8c8');
     const screw = (x, y) => { g.fillStyle = '#2b2f31'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.strokeStyle = '#a9adae'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y - 3); g.lineTo(x + 4, y + 3); g.stroke(); };
-    const plate = (x, y, w, h) => { rr(g, x + 3, y + 4, w, h, 10); g.fillStyle = 'rgba(0,0,0,.4)'; g.fill(); rr(g, x, y, w, h, 10); g.fillStyle = jet ? '#30363a' : '#525553'; g.fill(); g.strokeStyle = edge; g.lineWidth = 3; g.stroke();[[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]].forEach(([a, b]) => screw(x + a, y + b)); };
+    const plate = (x, y, w, h) => { rr(g, x + 3, y + 4, w, h, 10); g.fillStyle = 'rgba(0,0,0,.4)'; g.fill(); rr(g, x, y, w, h, 10); g.fillStyle = ret ? ret.in : jet ? '#30363a' : '#525553'; g.fill(); g.strokeStyle = edge; g.lineWidth = 3; g.stroke();[[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]].forEach(([a, b]) => screw(x + a, y + b)); };
     const knob = (x, y, r) => { const q = g.createRadialGradient(x - r * .3, y - r * .4, 1, x, y, r); q.addColorStop(0, '#5a6063'); q.addColorStop(1, '#0b0d0e'); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(x + 2, y + 4, r, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#e8e4d8'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r * .3); g.lineTo(x, y - r * .9); g.stroke(); };
     const face = m => new T.Mesh(m.geo, m.mat);
     /* 主螢幕：左半姿態、右半地圖 */
-    const mw = .62, mh = .3535, my = TOP - .072 - mh / 2; plate(X(L.main - mw / 2) - 26, Y(my + mh / 2) - 24, mw * PX + 52, mh * PX + 66); rr(g, X(L.main - mw / 2) - 9, Y(my + mh / 2) - 9, mw * PX + 18, mh * PX + 18, 8); g.fillStyle = '#050607'; g.fill();
+    const mw = .62, mh = .3535, my = TOP - .072 - mh / 2; if (!ret) {
+    plate(X(L.main - mw / 2) - 26, Y(my + mh / 2) - 24, mw * PX + 52, mh * PX + 66); rr(g, X(L.main - mw / 2) - 9, Y(my + mh / 2) - 9, mw * PX + 18, mh * PX + 18, 8); g.fillStyle = '#050607'; g.fill();
     for (let i = 0; i < 10; i++) { const x = X(L.main - mw / 2) + 26 + i * (mw * PX - 52) / 9; rr(g, x - 17, Y(my - mh / 2) + 15, 34, 17, 4); g.fillStyle = '#15191b'; g.fill(); }
+    }
     const quad = (w, h, u0, v0, u1, v1, x, y, z = D + .003) => { const G = new T.PlaneGeometry(w, h), uv = G.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? 1 - v0 : 1 - v1); return add(G, scr, x, y, z); };
     const scr = new T.MeshBasicMaterial({ map: live.t, toneMapped: false, fog: false });
-    quad(mw, mh, 0, 0, 1, 584 / 1024, L.main, my);
+    if (!ret) quad(mw, mh, 0, 0, 1, 584 / 1024, L.main, my);
     /* 中央無線電座：備用姿態儀、目標、風況 */
+    if (!ret) {
     const sw = .185, sx = X(L.stack - sw / 2); plate(sx - 12, 34, sw * PX + 24, 470); quad(.125, .125, 0, 592 / 1024, 256 / 1024, 848 / 1024, L.stack, TOP - .118);[[-.082, -.075], [-.082, -.16], [.082, -.075], [.082, -.16]].forEach(([a, b]) => knob(X(L.stack + a), Y(TOP + b), 11));
     [0, 1, 2].forEach(i => { const y = TOP - .232 - i * .062; rr(g, sx - 2, Y(y) - 29, sw * PX + 4, 58, 5); g.fillStyle = '#121618'; g.fill(); g.strokeStyle = '#4a5154'; g.lineWidth = 2; g.stroke(); quad(.125, .04, 264 / 1024, (592 + i * 84) / 1024, 514 / 1024, (592 + i * 84 + 80) / 1024, L.stack, y); knob(X(L.stack - .079), Y(y), 12); knob(X(L.stack + .079), Y(y), 12); });
+    }
     /* 類比儀表：固定刻度畫在底圖，指針是立體的 */
-    const nd = [], dial = (x, y, r, o) => { const a = X(x), b = Y(y), R = r * PX; const q = g.createLinearGradient(a, b - R, a, b + R); q.addColorStop(0, '#16191a'); q.addColorStop(1, '#6d7376'); g.fillStyle = q; g.beginPath(); g.arc(a, b, R + 8, 0, 7); g.fill(); g.fillStyle = '#08090a'; g.beginPath(); g.arc(a, b, R, 0, 7); g.fill();
+    const LUM = '#ece3c2', nd = [], dial = (x, y, r, o) => { const wc = ret ? LUM : '#f3efe4', we = ret ? '#b9e08c' : '#d8f0e0'; const a = X(x), b = Y(y), R = r * PX; const q = g.createLinearGradient(a, b - R, a, b + R); q.addColorStop(0, '#16191a'); q.addColorStop(1, '#6d7376'); g.fillStyle = q; g.beginPath(); g.arc(a, b, R + 8, 0, 7); g.fill(); g.fillStyle = '#08090a'; g.beginPath(); g.arc(a, b, R, 0, 7); g.fill();
       (o.arc || []).forEach(([u, v, c]) => both(k => { k.lineWidth = 6; k.beginPath(); k.arc(a, b, R * .93, o.a0 + (o.a1 - o.a0) * u - 1.5708, o.a0 + (o.a1 - o.a0) * v - 1.5708); k.stroke(); }, c));
-      for (let i = 0; i <= o.n; i++) { const th = o.a0 + (o.a1 - o.a0) * i / o.n, mj = i % o.k === 0, s = Math.sin(th), c = -Math.cos(th); both(k => { k.lineWidth = mj ? 3 : 1.5; k.beginPath(); k.moveTo(a + s * R * .9, b + c * R * .9); k.lineTo(a + s * R * (mj ? .74 : .81), b + c * R * (mj ? .74 : .81)); k.stroke(); }, '#f3efe4', '#d8f0e0'); if (mj && o.tx[i / o.k] != null) both(k => { k.font = `700 ${R * .23 | 0}px ${F}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(o.tx[i / o.k], a + s * R * .55, b + c * R * .55); k.textBaseline = 'alphabetic'; }, '#f3efe4', '#d8f0e0'); }
+      for (let i = 0; i <= o.n; i++) { const th = o.a0 + (o.a1 - o.a0) * i / o.n, mj = i % o.k === 0, s = Math.sin(th), c = -Math.cos(th); both(k => { k.lineWidth = mj ? 3 : 1.5; k.beginPath(); k.moveTo(a + s * R * .9, b + c * R * .9); k.lineTo(a + s * R * (mj ? .74 : .81), b + c * R * (mj ? .74 : .81)); k.stroke(); }, wc, we); if (mj && o.tx[i / o.k] != null) both(k => { k.font = `700 ${R * .23 | 0}px ${F}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(o.tx[i / o.k], a + s * R * .55, b + c * R * .55); k.textBaseline = 'alphabetic'; }, wc, we); }
       both(k => { k.font = `500 ${R * .2 | 0}px ${F}`; k.textAlign = 'center'; k.fillText(o.lb, a, b + R * (o.ly ?? .38)); }, '#cfcabb', '#9fc0ae');
-      const G = new T.Group(); G.position.set(x, y, D + .006); const s = new T.Shape(); s.moveTo(-.0028, -r * .2); s.lineTo(.0028, -r * .2); s.lineTo(.0022, r * .6); s.lineTo(0, r * .8); s.lineTo(-.0022, r * .6); G.add(new T.Mesh(new T.ShapeGeometry(s), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false, fog: false }))); const h = new T.Mesh(new T.CircleGeometry(r * .11, 16), blk); h.position.z = .001; G.add(h); dash.add(G); nd.push([G, o]); };
+      const G = new T.Group(); G.position.set(x, y, D + .006); const s = new T.Shape(); s.moveTo(-.0028, -r * .2); s.lineTo(.0028, -r * .2); s.lineTo(.0022, r * .6); s.lineTo(0, r * .8); s.lineTo(-.0022, r * .6); G.add(new T.Mesh(new T.ShapeGeometry(s), ret ? ndl : new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false, fog: false }))); const h = new T.Mesh(new T.CircleGeometry(r * .11, 16), blk); h.position.z = .001; G.add(h); dash.add(G); nd.push([G, o]); };
+    const ndl = new T.MeshBasicMaterial({ color: 0xf2ead0, toneMapped: false, fog: false });
+    /* 復古儀表板：六具飛行儀表居中，引擎儀表在右，時鐘與起落架在左 */
+    const disc2 = (x, y, r, u, v) => { /* 即時畫布上的圓形儀表：水平儀、羅盤、轉彎側滑儀 */ const a = X(x), b = Y(y), R = r * PX, q = g.createLinearGradient(a, b - R, a, b + R); q.addColorStop(0, '#121415'); q.addColorStop(1, '#74797a'); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(a + 3, b + 5, R + 12, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(a, b, R + 10, 0, 7); g.fill(); [0, 1, 2, 3].forEach(i => { const t = i * 1.5708 + .785; screw(a + Math.cos(t) * (R + 17), b + Math.sin(t) * (R + 17)); }); const G = new T.CircleGeometry(r, 56), uv = G.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u + uv.getX(i) * .5, v + uv.getY(i) * .5); add(G, scr, x, y, D + .003); };
+    const retro = () => { const A = 2.36, y1 = TOP - .118, y2 = TOP - .29, R = .068, sx = .162, ph = (y1 - y2 + .2) * PX, ring = (x, y, r) => { [0, 1, 2, 3].forEach(i => { const t = i * 1.5708 + .785; screw(X(x) + Math.cos(t) * (r * PX + 15), Y(y) + Math.sin(t) * (r * PX + 15)); }); }, d = (x, y, r, o) => { ring(x, y, r); dial(x, y, r, o); };
+      plate(X(-sx - .098), Y(y1 + .096), (sx * 2 + .196) * PX, ph); plate(X(-.452), Y(y1 + .085), .176 * PX, ph - 16); plate(X(.276), Y(y1 + .085), .3 * PX, ph - 16);
+      const km = kind === 'f86' ? 480 : 300;
+      d(-sx, y1, R, { a0: -A, a1: A, n: 30, k: 5, tx: [0, 1, 2, 3, 4, 5, 6].map(i => i * km / 6), lb: '空速 節', ly: .82, arc: [[.93, 1, '#d8432c']], v: s => s.V * 1.944 / km });
+      disc2(0, y1, .078, 0, .5);
+      d(sx, y1, R, { a0: -1.5708 - A, a1: -1.5708 + A, n: 20, k: 5, tx: ['20', '10', '0', '10', '20'], lb: '升降', ly: -.2, v: s => .5 + s.vy / 40 });
+      d(-sx, y2, R, { a0: 0, a1: 6.2832, n: 50, k: 5, tx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], lb: '百公尺', ly: -.2, wrap: 1, v: s => s.y / 1000 });
+      disc2(0, y2, R, .5, .5); disc2(sx, y2, R, 0, 0);
+      d(-.364, y1 + .008, .054, { a0: 0, a1: 6.2832, n: 60, k: 5, tx: [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], lb: '時鐘', wrap: 1, v: () => { const t = new Date(); return (t.getHours() % 12 + t.getMinutes() / 60) / 12; } }); const mn = nd[nd.length - 1][0]; mn.scale.set(1.3, .72, 1); { const G = mn.clone(); G.scale.set(.8, 1.05, 1); dash.add(G); nd.push([G, { a0: 0, a1: 6.2832, wrap: 1, v: () => { const t = new Date(); return (t.getMinutes() + t.getSeconds() / 60) / 60; } }]); }
+      d(-.364, y2 + .02, .054, { a0: -A, a1: A, n: 12, k: 4, tx: [0, 100, 200, 300], lb: '離地 公尺', ly: .8, v: s => s.agl / 300 });
+      const e = kind === 'f86' ? [['轉速 %', [0, 20, 40, 60, 80, 100], .95], ['尾溫 百度', [0, 2, 4, 6, 8, 10], .9]] : [['轉速 百轉', [0, 6, 12, 18, 24, 30], .92], ['進氣壓', [0, 15, 30, 45, 60, 75], .9]];
+      e.forEach(([lb, tx, hi], i) => d(.35 + i * .136, y1 + .008, .054, { a0: -A, a1: A, n: 20, k: 4, tx, lb, ly: .82, arc: [[hi, 1, '#d8432c']], v: s => i ? .12 + s.rp * .74 : .22 + s.rp * .7 }));
+      [['滑油溫', s => .42 + s.rp * .16], ['滑油壓', s => .5 + s.rp * .14], ['冷卻溫', s => .38 + s.rp * .24], ['燃油', () => .82 - Math.min(.5, (run?.t || 0) / 2400)]].forEach(([lb, v], i) => { if (kind === 'f86' && i === 2) lb = '液壓'; d(.35 + (i % 2) * .136, y2 + .052 - (i / 2 | 0) * .088, .034, { a0: -1.9, a1: 1.9, n: 8, k: 4, tx: ['', '', ''], lb, ly: .62, v }); });
+    };
     const A = 2.36, dx = L.dials, dy = TOP - .11, kmax = jet ? 360 : 240, R0 = .062;
+    if (!ret) {
     plate(X(dx - .145), 32, .29 * PX, 474);
     dial(dx - .07, dy, R0, { a0: -A, a1: A, n: 24, k: 4, tx: [0, 1, 2, 3, 4, 5, 6].map(i => i * kmax / 6), lb: '空速 節', ly: .82, arc: [[.2, .72, '#4fc36a'], [.72, .9, '#ffc93c'], [.9, 1, '#ff4a3a']], v: s => s.V * 1.944 / kmax });
-    dial(dx + .07, dy, R0, { a0: 0, a1: 6.2832, n: 50, k: 5, tx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], lb: '高度 百公尺', ly: -.18, wrap: 1, v: s => s.y / 1000 });
+    dial(dx + .07, dy, R0, { a0: 0, a1: 6.2832, n: 50, k: 5, tx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], lb: '百公尺', ly: -.2, wrap: 1, v: s => s.y / 1000 });
     dial(dx - .07, dy - .142, R0, { a0: -1.5708 - A, a1: -1.5708 + A, n: 20, k: 5, tx: ['20', '10', '0', '10', '20'], lb: '升降', ly: -.2, v: s => .5 + s.vy / 40 });
     dial(dx + .07, dy - .142, R0, { a0: -A, a1: A, n: 20, k: 4, tx: [0, 20, 40, 60, 80, 100], lb: '動力 %', ly: .82, arc: [[.3, .9, '#4fc36a'], [.95, 1, '#ff4a3a']], v: s => s.rp });
     dial(dx - .07, dy - .252, .038, { a0: -A, a1: A, n: 12, k: 4, tx: [0, '', '', 300], lb: '離地', v: s => s.agl / 300 }); dial(dx + .07, dy - .252, .038, { a0: -A, a1: A, n: 8, k: 4, tx: ['左', '', '右'], lb: '側滑', v: s => .5 + s.roll * .35 });
+    } else retro();
     /* 保險絲與開關 */
-    const bx = X(L.brk); for (let r = 0; r < 9; r++) for (let c = 0; c < 4; c++) { const x = bx + (c - 1.5) * 34, y = 74 + r * 46; if (y < Y(top(L.x0 + x / PX)) + 26) continue; g.fillStyle = '#17191a'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#d9d5c8'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText([5, 10, 15, 20][(r + c) % 4], x, y + 3); }
+    const bx = X(L.brk); if (!ret) for (let r = 0; r < 9; r++) for (let c = 0; c < 4; c++) { const x = bx + (c - 1.5) * 34, y = 74 + r * 46; if (y < Y(top(L.x0 + x / PX)) + 26) continue; g.fillStyle = '#17191a'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#d9d5c8'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText([5, 10, 15, 20][(r + c) % 4], x, y + 3); }
     if (!jet) { knob(X(-.485), Y(TOP - .1), 27); lbl('導航', X(-.485), Y(TOP - .145)); knob(X(-.485), Y(TOP - .21), 20); lbl('襯底光', X(-.485), Y(TOP - .247)); g.fillStyle = '#c9cdce'; g.beginPath(); g.arc(X(-.485), Y(TOP - .3), 19, 0, 7); g.fill(); g.fillStyle = '#23282a'; g.fillRect(X(-.485) - 4, Y(TOP - .3) - 24, 8, 34); lbl('啟動', X(-.485), Y(TOP - .345)); }
     /* 警示燈列 */
     const lampM = {}, lamp = (k, t, x, col) => { const c = cvs(128, 48), q = c.g; q.fillStyle = '#1a1d1e'; q.fillRect(0, 0, 128, 48); const m = c2 => { q.fillStyle = c2; rr(q, 5, 5, 118, 38, 6); q.fill(); q.fillStyle = '#101314'; q.font = `700 25px ${F}`; q.textAlign = 'center'; q.fillText(t, 64, 34); c.t.needsUpdate = true; }; let on = null; lampM[k] = v => { if (v === on) return; on = v; m(v ? col : '#3c4244'); }; add(new T.PlaneGeometry(.058, .0215), new T.MeshBasicMaterial({ map: c.t, toneMapped: false, fog: false }), x, TOP - .05, D + .003); };
-    lamp('gear', '機輪', L.main - .13, '#7be06c'); lamp('flap', '襟翼', L.main - .065, '#ffc04d'); lamp('gust', '風切', L.main, '#ffc04d'); lamp('stall', '失速', L.main + .065, '#ff5a48'); lamp('warn', '警告', L.main + .13, '#ff5a48');
+    const dn = jet ? '投彈' : '投水', LP = [['gear', '機輪', '#7be06c'], ['flap', '襟翼', '#ffc04d'], ['drop', dn, '#ff5a48'], ['gust', '風切', '#ffc04d'], ['stall', '失速', '#ff5a48'], ['warn', '警告', '#ff5a48']];
+    if (!ret) LP.forEach(([k, t, col], i) => lamp(k, t, L.main + (i - 2.5) * .065, col));
+    else LP.forEach(([k, t, col], i) => { /* 復古圓形寶石燈，字刻在下方 */ const x = (i - 2.5) * .074, y = TOP - .408, m = new T.MeshBasicMaterial({ color: 0x2a1a14, toneMapped: false, fog: false }), on = new T.Color(col), off = new T.Color(col).multiplyScalar(.05); g.fillStyle = '#0c0e0e'; g.beginPath(); g.arc(X(x), Y(y), 17, 0, 7); g.fill(); g.strokeStyle = '#8b8f8e'; g.lineWidth = 3; g.stroke(); lbl(t, X(x), Y(y) + 36, 17); const b = add(new T.SphereGeometry(.0125, 20, 12), m, x, y, D + .002); b.scale.z = .5; lampM[k] = v => m.color.copy(v ? on : off); });
     fc.t.needsUpdate = em.t.needsUpdate = true;
     const sh = new T.Shape(); sh.moveTo(L.x0, y1); pts.forEach(p => sh.lineTo(p[0], p[1])); sh.lineTo(L.x1, y1); const pg = new T.ShapeGeometry(sh), uv = pg.attributes.uv, ps = pg.attributes.position; for (let i = 0; i < ps.count; i++) uv.setXY(i, (ps.getX(i) - L.x0) / (L.x1 - L.x0), 1 - (TOP - ps.getY(i)) / (TOP - y1));
     const pm = new T.MeshStandardMaterial({ map: fc.t, roughness: .75, metalness: .1, emissive: 0xffffff, emissiveMap: em.t, emissiveIntensity: 0 }); add(pg, pm, 0, 0, D);
@@ -72,11 +101,17 @@ const CK = (() => {
     const q0 = jet ? -.42 : .335, quadr = new T.Group(); quadr.position.set(q0, -.6, -.56); root.add(quadr); const bx2 = new T.Mesh(new T.BoxGeometry(.2, .12, .3), trimD); quadr.add(bx2); const lv = [], lever = (x, c, w) => { const p = new T.Group(); p.position.set(x, -.02, .03); quadr.add(p); bar(new V3(0, 0, 0), new V3(0, .175, 0), .006, met, p); const k = new T.Mesh(new T.CylinderGeometry(.014, .014, w, 14), M(c, .5)); k.rotation.z = Math.PI / 2; k.position.y = .18; p.add(k); lv.push(p); };
     lever(-.055, 0x111314, .038); lever(-.012, 0x111314, .038); lever(.032, 0xd8d4c6, .02); lever(.07, 0xc62a1c, .02);
     { const fl = new T.Mesh(new T.BoxGeometry(2.6, .06, 2.4), new T.MeshBasicMaterial({ color: 0x050607, fog: false })); fl.position.set(cx, -.98, -.1); root.add(fl); const fw2 = new T.Mesh(new T.BoxGeometry(2.6, .5, .05), new T.MeshBasicMaterial({ color: 0x050607, fog: false })); fw2.position.set(cx, -.95, -.86); root.add(fw2);[-1, 1].forEach(s => { const q = new T.Mesh(new T.BoxGeometry(.4, .75, .06), trimD); q.position.set(cx + s * (hw + .1), -.8, -.88); root.add(q); }); }
-    let ex = null;
+    let ex = null, nose = null, disc = null;
     if (jet) { /* 泡形艙罩框與抬頭顯示器 */
       const arc = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; arc.push(new V3(-Math.cos(a) * .82, -.3 + Math.pow(Math.sin(a), .8) * .86, -.98 + Math.sin(a) * .34)); } const bow = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(arc), 80, .021, 12), trimD); root.add(bow);
       [-1, 1].forEach(s => { const b = new T.Mesh(new T.BoxGeometry(.2, .34, 1.7), trimD); b.position.set(s * .86, -.52, -.35); root.add(b); bar(new V3(s * .79, -.335, -1), new V3(s * .79, -.335, .5), .022, trim); });
-      add(new T.BoxGeometry(.2, .05, .2), blk, 0, TOP + .015, D - .02); const gl = new T.Mesh(new T.PlaneGeometry(.3, .3), new T.MeshBasicMaterial({ map: hudC.t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); gl.position.set(0, TOP + .19, D + .02); dash.add(gl);[-1, 1].forEach(s => bar(new V3(s * .152, TOP, D), new V3(s * .152, TOP + .2, D + .02), .0035, blk, dash)); ex = gl;
+      if (ret) { /* 反射式瞄準器、機鼻與槳盤 */
+        add(new T.BoxGeometry(.09, .05, .1), blk, 0, TOP + .015, D); const c = cvs(256, 256), q = c.g; q.fillStyle = 'rgba(190,220,210,.07)'; q.fillRect(0, 0, 256, 256); q.strokeStyle = 'rgba(200,220,215,.35)'; q.lineWidth = 4; q.strokeRect(3, 3, 250, 250); q.strokeStyle = '#ffb648'; q.fillStyle = '#ffb648'; q.lineWidth = 4; const cy = 128 + (TOP + .125) / .17 * 256; q.beginPath(); q.arc(128, cy, 62, 0, 7); q.stroke(); q.beginPath(); q.arc(128, cy, 5, 0, 7); q.fill(); [0, 1, 2, 3].forEach(i => { const a = i * Math.PI / 2; q.beginPath(); q.moveTo(128 + Math.cos(a) * 62, cy + Math.sin(a) * 62); q.lineTo(128 + Math.cos(a) * 84, cy + Math.sin(a) * 84); q.stroke(); }); c.t.needsUpdate = true;
+        const p = add(new T.PlaneGeometry(.17, .17), new T.MeshBasicMaterial({ map: c.t, transparent: true, depthWrite: false, toneMapped: false, fog: false }), 0, TOP + .125, D); p.renderOrder = 4;
+        if (ww) {
+        nose = new T.Mesh(new T.CylinderGeometry(.44, .56, 2.6, 40, 1, true).rotateX(-Math.PI / 2), M(0x4a4f35, .7)); nose.position.set(0, -.98, -2.3); root.add(nose); disc = new T.Mesh(new T.CircleGeometry(1.7, 56), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: 2, fog: false, map: canvasTex(256, 256, k => { k.translate(128, 128); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.2832, o = .035 + .05 * Math.pow(Math.max(0, Math.cos(a * 2 + .6)), 4); k.fillStyle = `rgba(20,20,22,${o})`; k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, 124, a, a + .075); k.fill(); } k.strokeStyle = 'rgba(226,182,70,.16)'; k.lineWidth = 7; k.beginPath(); k.arc(0, 0, 119, 0, 7); k.stroke(); }) })); disc.position.set(0, -1, -3.7); disc.renderOrder = 3; root.add(disc); }
+      } else {
+      add(new T.BoxGeometry(.2, .05, .2), blk, 0, TOP + .015, D - .02); const gl = new T.Mesh(new T.PlaneGeometry(.3, .3), new T.MeshBasicMaterial({ map: hudC.t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); gl.position.set(0, TOP + .19, D + .02); dash.add(gl);[-1, 1].forEach(s => bar(new V3(s * .152, TOP, D), new V3(s * .152, TOP + .2, D + .02), .0035, blk, dash)); ex = gl; }
     } else { /* 厚門柱、頂板、側窗框 */
       const pl = (a, b, r) => { bar(a, b, r, trim, root, 1); const o = new V3((a.x > 0 ? -1 : 1) * r * .75, 0, r * -.35); bar(a.clone().add(o), b.clone().add(o), r * .42, blk); };
       pl(new V3(-.8, -.42, -.98), new V3(-.62, .66, -.5), .05); pl(new V3(1.24, -.42, -.98), new V3(1.02, .66, -.5), .055); bar(new V3(.28, .36, -.72), new V3(.28, .7, -.6), .008, blk); const mir = new T.Mesh(new T.SphereGeometry(.022, 16, 12), blk); mir.position.set(.28, .37, -.715); root.add(mir);
@@ -84,7 +119,7 @@ const CK = (() => {
       [[-.86, -1], [1.3, 1]].forEach(([x, s]) => { const b = new T.Mesh(new T.BoxGeometry(.16, .5, 2), trim); b.position.set(x, -.6, -.1); root.add(b); bar(new V3(x - s * .07, -.35, -1), new V3(x - s * .07, -.35, .8), .03, trimD); bar(new V3(x - s * .07, .6, .1), new V3(x - s * .07, -.4, .1), .045, trim); bar(new V3(x - s * .11, -.44, -.62), new V3(x - s * .11, -.44, -.42), .009, blk); });
     }
     root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; } }); root.visible = false;
-    return { kind, root, dash, nd, lampM, pm, stick, lv, hud: ex, mats: [] };
+    return { kind, ret, root, dash, nd, lampM, pm, stick, lv, hud: ex, nose, disc, mats: [] };
   }
 
   /* 地形圖：每張地圖算一次，之後只是貼圖 */
@@ -95,8 +130,18 @@ const CK = (() => {
   }
 
   const tape = (g, x, y, w, h, v, st, px, right, unit) => { g.save(); rr(g, x, y, w, h, 4); g.fillStyle = 'rgba(10,14,18,.55)'; g.fill(); g.clip(); g.fillStyle = g.strokeStyle = '#f4f1e8'; g.lineWidth = 2; g.font = `500 21px ${F}`; g.textAlign = right ? 'left' : 'right'; const c = y + h / 2; for (let k = Math.floor((v - h / 2 / px) / st) * st; k < v + h / 2 / px; k += st) { const yy = c - (k - v) * px; if (k < 0) continue; g.beginPath(); g.moveTo(right ? x : x + w, yy); g.lineTo(right ? x + 10 : x + w - 10, yy); g.stroke(); if (k % (st * 2) === 0) g.fillText(k, right ? x + 15 : x + w - 15, yy + 8); } g.restore(); g.fillStyle = '#0a0d0f'; g.strokeStyle = '#f4f1e8'; g.lineWidth = 2.5; rr(g, right ? x - 2 : x - 6, c - 25, w + 8, 50, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `700 38px ${F}`; g.textAlign = 'center'; g.fillText(Math.max(0, Math.round(v)), x + w / 2, c + 14); g.font = `500 17px ${F}`; g.fillStyle = '#cfe6ff'; g.fillText(unit, x + w / 2, y - 7); };
-  const horizon = (g, cx, cy, R, w, h, k) => { g.save(); g.translate(cx, cy); g.rotate(S.roll); const p = clamp(S.pitch, -.9, .9) * 57.3 * k; let q = g.createLinearGradient(0, p - 330, 0, p); q.addColorStop(0, '#1450a8'); q.addColorStop(1, '#58a4e8'); g.fillStyle = q; g.fillRect(-900, p - 1200, 1800, 1200); q = g.createLinearGradient(0, p, 0, p + 330); q.addColorStop(0, '#9a6a34'); q.addColorStop(1, '#553615'); g.fillStyle = q; g.fillRect(-900, p, 1800, 1200); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(-900, p); g.lineTo(900, p); g.stroke(); g.lineWidth = 2; g.font = `500 ${R * .13 | 0}px ${F}`; g.textAlign = 'right'; for (let a = -40; a <= 40; a += 5) { if (!a) continue; const y = p - a * k, l = a % 10 ? R * .16 : R * .36; if (Math.abs(y) > R * .82) continue; g.beginPath(); g.moveTo(-l, y); g.lineTo(l, y); g.stroke(); if (a % 10 === 0) g.fillText(Math.abs(a), -l - 7, y + R * .045); } g.restore(); };
+  const horizon = (g, cx, cy, R, w, h, k) => { g.save(); g.translate(cx, cy); g.rotate(S.roll); const p = ATT() * k; let q = g.createLinearGradient(0, p - 330, 0, p); q.addColorStop(0, '#1450a8'); q.addColorStop(1, '#58a4e8'); g.fillStyle = q; g.fillRect(-900, p - 1200, 1800, 1200); q = g.createLinearGradient(0, p, 0, p + 330); q.addColorStop(0, '#9a6a34'); q.addColorStop(1, '#553615'); g.fillStyle = q; g.fillRect(-900, p, 1800, 1200); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(-900, p); g.lineTo(900, p); g.stroke(); g.lineWidth = 2; g.font = `500 ${R * .13 | 0}px ${F}`; g.textAlign = 'right'; for (let a = -40; a <= 40; a += 5) { if (!a) continue; const y = p - a * k, l = a % 10 ? R * .16 : R * .36; if (Math.abs(y) > R * .82) continue; g.beginPath(); g.moveTo(-l, y); g.lineTo(l, y); g.stroke(); if (a % 10 === 0) g.fillText(Math.abs(a), -l - 7, y + R * .045); } g.restore(); };
 
+  const ATT = () => clamp(S.pitch - (S.lvl || 0), -.9, .9) * 57.3; /* 以平飛姿態歸零 */
+  function old(info) { /* 陀螺水平儀、陀螺羅盤（紅針指向下一站）、轉彎側滑儀 */
+    const g = live.g, C = '#ece3c2'; g.save(); g.fillStyle = '#0a0b0b'; g.fillRect(0, 0, 1024, 1024); g.textAlign = 'center'; g.lineCap = 'butt'; const clip = (x, y) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, 256, 0, 7); g.clip(); };
+    clip(256, 256); g.save(); g.beginPath(); g.arc(0, 0, 208, 0, 7); g.clip(); g.rotate(S.roll); const k = 5.2, p = clamp(ATT(), -32, 32) * k; let q = g.createLinearGradient(0, p - 240, 0, p); q.addColorStop(0, '#3d6f8e'); q.addColorStop(1, '#8db4c4'); g.fillStyle = q; g.fillRect(-400, p - 700, 800, 700); q = g.createLinearGradient(0, p, 0, p + 240); q.addColorStop(0, '#5a4227'); q.addColorStop(1, '#22180d'); g.fillStyle = q; g.fillRect(-400, p, 800, 700); g.fillStyle = C; g.fillRect(-400, p - 4, 800, 8); g.strokeStyle = C; g.lineWidth = 4; [-30, -20, -10, 10, 20, 30].forEach(a => { const y = p - a * k, l = a % 20 ? 34 : 56; if (Math.abs(y) > 150) return; g.beginPath(); g.moveTo(-l, y); g.lineTo(l, y); g.stroke(); }); g.fillStyle = C; g.beginPath(); g.moveTo(0, -204); g.lineTo(-15, -172); g.lineTo(15, -172); g.fill(); g.restore();
+    g.strokeStyle = C; [-90, -60, -30, -20, -10, 0, 10, 20, 30, 60, 90].forEach(a => { const t = (a - 90) / 57.3, l = a % 30 ? 224 : 238; g.lineWidth = a % 30 ? 5 : 8; g.beginPath(); g.moveTo(Math.cos(t) * 210, Math.sin(t) * 210); g.lineTo(Math.cos(t) * l, Math.sin(t) * l); g.stroke(); });
+    const pl = () => { g.beginPath(); g.moveTo(-122, 0); g.lineTo(-40, 0); g.quadraticCurveTo(0, 44, 40, 0); g.lineTo(122, 0); g.stroke(); g.beginPath(); g.arc(0, 0, 5, 0, 7); g.stroke(); }; g.strokeStyle = '#111'; g.lineWidth = 19; pl(); g.strokeStyle = '#fff6da'; g.lineWidth = 10; pl(); g.restore();
+    clip(768, 256); g.save(); g.rotate(-info.hd / 57.2958); g.strokeStyle = g.fillStyle = C; for (let a = 0; a < 360; a += 10) { g.save(); g.rotate(a / 57.2958); g.lineWidth = a % 30 ? 4 : 8; g.beginPath(); g.moveTo(0, -240); g.lineTo(0, a % 30 ? -218 : -206); g.stroke(); if (a % 30 === 0) { g.font = `700 ${a % 90 ? 40 : 54}px ${F}`; g.fillText(a % 90 ? a / 10 : '北東南西'[a / 90], 0, a % 90 ? -160 : -150); } g.restore(); } g.rotate(info.br / 57.2958); g.fillStyle = '#e0523a'; g.beginPath(); g.moveTo(0, -132); g.lineTo(-17, -92); g.lineTo(-6, -92); g.lineTo(-6, 100); g.lineTo(6, 100); g.lineTo(6, -92); g.lineTo(17, -92); g.fill(); g.restore(); g.fillStyle = '#fff6da'; g.beginPath(); g.moveTo(0, -204); g.lineTo(-15, -252); g.lineTo(15, -252); g.fill(); g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); g.restore();
+    clip(256, 768); g.strokeStyle = g.fillStyle = C; [-1, 0, 1].forEach(i => { const t = i * .5; g.save(); g.rotate(t); g.fillRect(-13, -226, 26, 44); g.restore(); }); g.font = `700 40px ${F}`; g.fillText('左', -168, -76); g.fillText('右', 168, -76); g.save(); g.rotate(clamp(-S.roll * .75, -.95, .95)); g.beginPath(); g.moveTo(-9, 30); g.lineTo(-13, -90); g.lineTo(0, -176); g.lineTo(13, -90); g.lineTo(9, 30); g.fill(); g.restore(); g.beginPath(); g.arc(0, 20, 20, 0, 7); g.fill(); g.lineWidth = 52; g.strokeStyle = '#cfc79f'; g.lineCap = 'round'; g.beginPath(); g.arc(0, -210, 330, 1.5708 - .36, 1.5708 + .36); g.stroke(); const sl = 1.5708 - clamp((S.gx || 0) * .03 + (S.rud || 0) * .2, -.3, .3); g.fillStyle = '#0c0c0c'; g.beginPath(); g.arc(Math.cos(sl) * 330, -210 + Math.sin(sl) * 330, 23, 0, 7); g.fill(); g.lineCap = 'butt'; g.lineWidth = 5; g.strokeStyle = '#0c0c0c'; [-1, 1].forEach(i => { const t = 1.5708 + i * .09; g.beginPath(); g.moveTo(Math.cos(t) * 303, -210 + Math.sin(t) * 303); g.lineTo(Math.cos(t) * 357, -210 + Math.sin(t) * 357); g.stroke(); }); g.fillStyle = C; g.font = `500 32px ${F}`; g.fillText('轉彎', 0, 226); g.restore();
+    g.restore(); live.t.needsUpdate = true;
+  }
   function screen(info) {
     const g = live.g, f = W.f, kt = S.V * 1.944, D0 = P.userData.D; g.fillStyle = '#040506'; g.fillRect(0, 0, 1024, 1024);
     /* 姿態 */
@@ -117,7 +162,7 @@ const CK = (() => {
     /* 動力與機況 */
     g.fillStyle = '#0b0f11'; g.fillRect(900, 0, 124, 584); g.textAlign = 'center'; const gx = 962, gy = 74; g.lineWidth = 9; g.strokeStyle = '#343c40'; g.beginPath(); g.arc(gx, gy, 46, 2.5, 6.92); g.stroke(); g.strokeStyle = S.thr > .95 ? '#ff6a58' : '#7be06c'; g.beginPath(); g.arc(gx, gy, 46, 2.5, 2.5 + 4.42 * clamp(S.thr, .01, 1)); g.stroke(); g.fillStyle = '#fff'; g.font = `700 32px ${F}`; g.fillText(Math.round(S.thr * 100), gx, gy + 11); g.font = `500 18px ${F}`; g.fillStyle = '#b9c4ca'; g.fillText('油門 %', gx, gy + 62);
     const box = (y, a, b, c) => { rr(g, 908, y, 108, 66, 6); g.fillStyle = '#182024'; g.fill(); g.fillStyle = '#b9c4ca'; g.font = `500 17px ${F}`; g.fillText(a, gx, y + 23); g.fillStyle = c; g.font = `700 24px ${F}`; g.fillText(b, gx, y + 53); }; const fx = D0.fix || !rg(), gd = S.gpos; box(156, '機輪', W.R.hyd ? '水面' : fx ? '固定' : gd > .95 ? '放下' : gd < .05 ? '收起' : '動作中', fx || gd > .95 ? '#7be06c' : gd < .05 ? '#fff' : '#ffc04d'); box(228, '襟翼', S.flap ? '放下' : '收起', S.flap ? '#ffc04d' : '#fff');
-    if (W.R.fire) { box(300, '水倉', Math.round(FI.tank) + '%', '#6cc6ff'); } else if (armed()) { box(300, '飛彈', WP.msl, '#ffb35c'); box(372, '炸彈', WP.bmb, '#ffb35c'); box(444, '機槍', WP.ammo, '#ffb35c'); } else box(300, '信件', `${run.got || 0}／${f.stops.length}`, '#ffb35c');
+    if (W.R.fire) { box(300, '水倉', Math.round(FI.tank) + '%', '#6cc6ff'); } else if (armed()) { box(300, MN(), WP.msl, '#ffb35c'); box(372, '炸彈', WP.bmb, '#ffb35c'); box(444, '機槍', WP.ammo, '#ffb35c'); } else box(300, '信件', `${run.got || 0}／${f.stops.length}`, '#ffb35c');
     
     /* 備用姿態儀 */
     g.save(); g.beginPath(); g.rect(0, 592, 256, 256); g.clip(); horizon(g, 128, 720, 120, 256, 256, 3.6); g.strokeStyle = '#ffd23c'; g.lineWidth = 7; g.beginPath(); g.moveTo(36, 720); g.lineTo(88, 720); g.moveTo(220, 720); g.lineTo(168, 720); g.stroke(); g.fillStyle = '#ffd23c'; g.fillRect(123, 715, 10, 10); g.restore();
@@ -131,17 +176,21 @@ const CK = (() => {
     const h = Math.round(info.hd); g.font = `700 28px ${F}`; g.fillText(String(h % 360).padStart(3, '0'), 256, 62); g.beginPath(); g.moveTo(256, 74); g.lineTo(248, 88); g.lineTo(264, 88); g.closePath(); g.fill(); hudC.t.needsUpdate = true;
   }
   const sm = { V: 0, y: 0, vy: 0, rp: 0, agl: 0, roll: 0, ix: 0, iy: 0 };
+  const hv = new V3();
   return {
-    on: false,
+    on: false, get retro() { return !!(cur && cur.ret); },
+    /* 遮光罩上緣在畫面上的高度（0–1） */
+    hood() { if (!cur) return 1; cur.root.updateMatrixWorld(); cur.dash.localToWorld(hv.set(0, TOP + .02, D + .085)).project(cam); return hv.z < 1 ? clamp((1 - hv.y) / 2, 0, 1) : 1; },
     /* 每一格：跟著眼睛走、轉指針、動操縱桿 */
     frame(dt, eye) {
       const on = CK.on = mode === 'fly' && camI === 1; P.visible = !on; document.body.classList.toggle('ck', on); if (!on) { if (cur) cur.root.visible = false; return; }
-      const kind = ['a10', 'a6', 'f4', 'f14'].includes(P.userData.D.id) ? 'jet' : 'prop'; if (!cur || cur.kind !== kind) { if (cur) cur.root.visible = false; cur = built[kind] || (built[kind] = build(kind)); if (!cur.root.parent) scene.add(cur.root); } const r = cur.root; r.visible = true; r.position.copy(eye); r.quaternion.copy(P.quaternion);
+      const kind = RET[P.userData.D.id] ? P.userData.D.id : P.userData.D.armed ? 'jet' : 'prop'; if (!cur || cur.kind !== kind) { if (cur) cur.root.visible = false; cur = built[kind] || (built[kind] = build(kind)); if (!cur.root.parent) scene.add(cur.root); } const r = cur.root; r.visible = true; r.position.copy(eye); r.quaternion.copy(P.quaternion);
       const a = cam.aspect; if (a < 1) cur.dash.scale.set(.62, .62, 1), cur.dash.position.y = -.1; else cur.dash.scale.set(1, 1, 1), cur.dash.position.y = 0;
       const k = 1 - Math.exp(-dt * 9); for (const q of ['V', 'y', 'vy']) sm[q] = lerp(sm[q], S[q], k); sm.rp = lerp(sm.rp, S.thr, 1 - Math.exp(-dt * 3)); sm.roll = lerp(sm.roll, S.roll, k); sm.ix = lerp(sm.ix, clamp((S.ck_x || 0), -1, 1), k); sm.iy = lerp(sm.iy, clamp((S.el || 0), -1, 1), k);
       cur.nd.forEach(([G, o]) => { let v = o.v(sm); if (!o.wrap) v = clamp(v, -.02, 1.02); G.rotation.z = -(o.a0 + (o.a1 - o.a0) * v); }); cur.stick.rotation.set(sm.iy * .2, 0, -sm.ix * .24); const th = .42 - S.thr * .95; cur.lv[0].rotation.x = cur.lv[1].rotation.x = th; cur.lv[2].rotation.x = S.flap ? .45 : -.35; cur.lv[3].rotation.x = S.gpos > .5 ? .4 : -.4;
+      if (cur.nose) { cur.nose.material.color.set(P.userData.D.cowl); cur.disc.rotation.z -= dt * (3 + S.thr * 9); cur.disc.material.opacity = .35 + .65 * S.thr; }
       cur.pm.emissiveIntensity = (SKIES[save.sky].ni || 0) * .75;
     },
-    draw(info) { if (!CK.on || !cur) return; sm.agl = info.agl; screen(info); if (cur.hud) glass(info); const L = cur.lampM, D0 = P.userData.D, bl = time % .6 < .36; L.gear(!W.R.hyd && S.gpos > .95); L.flap(!!S.flap); L.gust(S.buf > .3 && bl); L.stall(!S.ground && (S.stall > .35 || S.V < D0.vs * 1.06) && bl); L.warn(!!info.warn && bl); }
+    draw(info) { if (!CK.on || !cur) return; sm.agl = info.agl; if (cur.ret) old(info); else screen(info); if (cur.hud) glass(info); const L = cur.lampM, D0 = P.userData.D, bl = time % .6 < .36; L.gear(!W.R.hyd && S.gpos > .95); L.flap(!!S.flap); L.drop(W.R.fire ? FI.hot && FI.tank > 0 : !!WP.hot && bl); L.gust(S.buf > .3 && bl); L.stall(!S.ground && (S.stall > .35 || S.V < D0.vs * 1.06) && bl); L.warn(!!info.warn && bl); }
   };
 })();
