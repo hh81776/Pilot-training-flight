@@ -1,7 +1,7 @@
 /* 海岸防衛隊四發救難機（HC-130 等級，翼展縮為約一半）與雙發水陸兩用水上飛機 */
 PLANES.push(
   { id: 'hc130', brand: '美國海岸防衛隊', name: 'HC-130', sub: '四發救難機', rg: 1, desc: '四具六葉渦輪螺旋槳的長程救難機。航程遠、載重大、低速穩，轉彎要提早。', st: [4, 2, 5], scale: 1.75, view: 1.95, hw: 10.6, low: .8, vmax: 84, vs: 26, vr: 30, acc: 4.6, roll: .85 },
-  { id: 'sea', brand: '雙發水陸兩用', name: '水上飛機', sub: '船形機身', rg: 1, sea: 1, desc: '船形機身加翼下浮筒，水面和跑道都能起降。海灣水上機場只有它能飛。', st: [3, 4, 4], scale: 1.65, view: 1.7, hw: 8.8, low: .7, vmax: 66, vs: 22, vr: 26, acc: 3.8, roll: 1.05 });
+  { id: 'sea', brand: '雙發水陸兩用', name: '水上飛機', sub: '船形機身', rg: 1, sea: 1, desc: '船形機身加翼下浮筒，水面和跑道都能起降，海灣水上機場就是它的主場。', st: [3, 4, 4], scale: 1.65, view: 1.7, hw: 8.8, low: .7, vmax: 66, vs: 22, vr: 26, acc: 3.8, roll: 1.05 });
 
 /* 塗裝：在蒙皮著色器後面接一段依機體座標上色的程式 */
 function livery(K, o, code, key) { const m = K.skin(o), q = m.onBeforeCompile; m.onBeforeCompile = s => { q(s); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb=c;}', `vec3 P=vP;float wr=.86+.2*n1;${code}diffuseColor.rgb=c;}`); }; m.customProgramCacheKey = () => key; return m; }

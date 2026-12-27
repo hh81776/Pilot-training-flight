@@ -72,6 +72,7 @@ function makeField(R) {
     if (d > 60) { const rd = Math.abs(x - f.rc(z)) + noise(x / 17, z / 17) * 5, rw = f.rw(z); const bed = f.step(z, .8, 1) - 5 + smooth(rw * .55, rw + 9, rd) * 7; y = lerp(bed, y, Math.max(smooth(rw + 4, rw + 46, rd), up, smooth(L + 1500, L + 1800, d))); }
     /* 跑道整平 */
     const fs = (1 - smooth(45, 110, Math.abs(x))) * smooth(-60, -20, z) * (1 - smooth(600, 760, z)); y = lerp(y, P, fs);
+    /* 跑道另一頭留出迴轉進場的開闊盆地 */ { const u = x - f.endX, k = (1 - smooth(700, 960, u)) * smooth(-420, -190, u) * smooth(-L - 3100, -L - 2700, z) * (1 - smooth(-L + 260, -L + 640, z)); if (k > 0) y = lerp(y, Math.min(y, f.E + 5 + 9 * noise(x / 160, z / 160) + 14 * smooth(90, 420, Math.abs(u))), k); }
     const fe = (1 - smooth(38, 80, Math.abs(x - f.endX))) * smooth(-L - 1540, -L - 1440, z) * (1 - smooth(-L + 380, -L + 450, z)); return lerp(y, f.E, fe);
   };
   f.water = z => f.step(z, .84, .97) - .6;
@@ -192,7 +193,7 @@ function airfields(W, add) {
     b.box(5, 9, 5, 0xe9e0cd, X(52), y + 4.5, z + 24); b.box(6.6, 2.6, 6.6, 0x23343a, X(52), y + 10.2, z + 24); b.box(7.4, .5, 7.4, 0xd98436, X(52), y + 11.7, z + 24); b.cyl(.07, .07, 5, 0xdddddd, X(52), y + 14.2, z + 24); b.box(9, 3.6, 7, 0xe9e0cd, X(52), y + 1.8, z + 31); b.gable(8.4, 2.2, 10.4, 0x4a5a60, X(52), y + 3.5, z + 31, Math.PI / 2);
     [[41, 14], [42, 14.6], [41.4, 15.4]].forEach(([a, c]) => b.cyl(.42, .42, 1.2, 0xb8432c, X(a), y + .75, z + c)); b.box(2, 1.1, 1.3, 0xc79a55, X(41), y + .65, z + 18); b.box(1.2, .9, 1.2, 0xe0cda4, X(42.6), y + .55, z + 18.4);
     b.cyl(.1, .13, 7, 0xeeeeee, X(20), y + 3.5, z - 42); add(b.geo(), MAT_V);
-    const sg = new THREE.CylinderGeometry(.55, .26, 3.4, 10, 5, true); sg.rotateZ(Math.PI / 2); sg.translate(1.9, 0, 0); const sk = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xf0762b, side: 2, roughness: .8 })); sk.position.set(X(20), y + 6.7, z - 42); g.add(sk); W.tick.push((dt, t) => { sk.rotation.y = 1.9 + Math.sin(t * .7) * .25; sk.rotation.z = -.22 + Math.sin(t * 3.1) * .07; });
+    const sg = new THREE.CylinderGeometry(.55, .26, 3.4, 10, 5, true); sg.rotateZ(Math.PI / 2); sg.translate(1.9, 0, 0); const sk = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xf0762b, side: 2, roughness: .8 })); sk.position.set(X(20), y + 6.7, z - 42); g.add(sk); W.tick.push((dt, t) => { sk.rotation.y = LD.yaw(s > 0); sk.rotation.z = LD.droop(s > 0); });
   }; R.isle ? hengchunField(W, add) : field(0, f.P, 440, -1); field(f.endX, f.E, -R.L - 80, 1);
 }
 const ringG = new THREE.TorusGeometry(24, 1.25, 10, 72), ringG2 = new THREE.TorusGeometry(27.500, .4, 6, 72);
@@ -202,7 +203,8 @@ function gate(W, i) {
 }
 
 /* ───── 建立世界 ───── */
-function buildWorld(R) {
+function buildWorld(R) { const W = buildWorld0(R); windsocks(W); return W; }
+function buildWorld0(R) {
   if (R.city) return buildCity(R);
   if (R.coast) return buildCoast(R);
   if (R.isle) return buildIsle(R);

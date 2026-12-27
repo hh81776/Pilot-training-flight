@@ -102,6 +102,7 @@ function attackCue() {
 /* 瞄準畫面 */
 const aimC = $('aim'), aimG = aimC.getContext('2d'); let aimOn = false;
 function drawAim() {
+  if (W.R.hyd && mode !== 'menu') { aimOn = true; return drawBay(); }
   if (W.R.fire && mode !== 'menu') { aimOn = true; return drawFire(); }
   const on = armed() && !run?.practice && mode === 'fly' && !S.ground && !run.dead; if (!on) { if (aimOn) { aimG.clearRect(0, 0, aimC.width, aimC.height); aimOn = false; } return; } aimOn = true; const w = innerWidth, h = innerHeight; if (aimC.width !== w || aimC.height !== h) { aimC.width = w; aimC.height = h; } const g = aimG; g.clearRect(0, 0, w, h); const v = new V3(), pj = p => { v.copy(p).project(cam); return v.z < 1 ? [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] : null; };
   g.font = '500 14px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4;
