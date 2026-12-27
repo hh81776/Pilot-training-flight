@@ -195,6 +195,12 @@ kbd{font:700 14px/1 "Noto Sans TC",sans-serif;background:#263233;border-radius:3
 @media(max-height:480px){.routes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.routes button{flex:0 0 auto;padding:6px 12px;white-space:nowrap}.routes button span{display:none}.routes b{font-size:16px}}
 body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}body.ck:not(.touch) .acts{bottom:calc(14px + var(--b))}.ck.touch .att canvas{display:none}
 @media(max-height:480px){.skies{margin-top:6px}.skies button{min-height:34px;padding:0 12px;font-size:14px}}@media(max-height:480px) and (max-width:740px){#intro{display:none}}
+/* 選單：下半部（機型與起飛鍵）永遠留在畫面內，空間不夠時縮小並捲動上半部 */
+#menu .top{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}#menu .top>div:first-child{min-width:0;max-width:100%}#menu>div:last-child{flex:none}
+@media(max-height:820px) and (min-height:481px){#menu{padding-top:calc(20px + var(--t));padding-bottom:calc(24px + var(--b))}#menu h1{font-size:44px}#menu h1 br{display:none}#menu p{margin:.35em 0 .7em;font-size:15px;line-height:1.5;max-width:36em;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.7)}.foot{margin-top:8px}}
+@media(max-height:820px) and (min-height:481px) and (min-width:521px){.routes{flex-wrap:wrap}.routes button{flex:0 0 auto;white-space:nowrap;padding:7px 13px}.routes button span{display:none}}
+@media(max-height:620px) and (min-height:481px){.routes button span,.crafts small{display:none}#menu h1{font-size:36px}}
+@media(max-height:700px) and (max-width:520px){#intro{display:none}}
 #wsk{display:none;position:absolute;width:104px;height:121px;left:calc(20px + var(--l));top:calc(64px + var(--t));pointer-events:none}
 @media(max-width:820px) and (min-height:481px){#wsk{left:auto;right:calc(12px + var(--r));top:auto;bottom:calc(424px + var(--b));width:80px;height:93px}}
 @media(max-width:385px) and (min-height:481px){#wsk{bottom:calc(402px + var(--b));width:68px;height:79px}}
@@ -204,24 +210,24 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 <dialog id="dlg"><div class="dlg" id="dlgC"></div></dialog>
 
 <script src="three.min.js"></script>
-<script src="world.js?v=39"></script>
-<script src="city.js?v=39"></script>
-<script src="coast.js?v=39"></script>
-<script src="isle.js?v=39"></script>
-<script src="bay.js?v=39"></script>
-<script src="fire.js?v=39"></script>
-<script src="tamsui.js?v=39"></script>
-<script src="north.js?v=39"></script>
-<script src="wind.js?v=39"></script>
-<script src="plane.js?v=39"></script>
-<script src="t34.js?v=39"></script>
-<script src="a10.js?v=39"></script>
-<script src="jets.js?v=39"></script>
-<script src="c119.js?v=39"></script>
-<script src="rescue.js?v=39"></script>
-<script src="game.js?v=39"></script>
-<script src="range.js?v=39"></script>
-<script src="cockpit.js?v=39"></script>
-<script src="boot.js?v=39"></script>
+<script src="world.js?v=40"></script>
+<script src="city.js?v=40"></script>
+<script src="coast.js?v=40"></script>
+<script src="isle.js?v=40"></script>
+<script src="bay.js?v=40"></script>
+<script src="fire.js?v=40"></script>
+<script src="tamsui.js?v=40"></script>
+<script src="north.js?v=40"></script>
+<script src="wind.js?v=40"></script>
+<script src="plane.js?v=40"></script>
+<script src="t34.js?v=40"></script>
+<script src="a10.js?v=40"></script>
+<script src="jets.js?v=40"></script>
+<script src="c119.js?v=40"></script>
+<script src="rescue.js?v=40"></script>
+<script src="game.js?v=40"></script>
+<script src="range.js?v=40"></script>
+<script src="cockpit.js?v=40"></script>
+<script src="boot.js?v=40"></script>
 </body>
 </html>
