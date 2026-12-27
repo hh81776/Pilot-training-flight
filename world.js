@@ -206,7 +206,7 @@ function gate(W, i) {
 }
 
 /* ───── 建立世界 ───── */
-function buildWorld(R) { const W = buildWorld0(R); windsocks(W); return W; }
+function buildWorld(R) { const W = buildWorld0(R); windsocks(W); nightLights(W); return W; }
 function buildWorld0(R) {
   if (R.city) return buildCity(R);
   if (R.coast) return buildCoast(R);
