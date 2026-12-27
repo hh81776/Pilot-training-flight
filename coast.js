@@ -147,7 +147,7 @@ function buildCoast(R) {
   f.stops.forEach((s, i) => { const F = f.forts[i], vz = f.vz[i] ?? F.z + 60; let x = f.xc(vz); while (f.base(x, vz) < SEA + 3 && x > f.xc(vz) - 90) x -= 4; s.drop = new V3(x, f.base(x, vz), vz); });
   airfields(W, add); f.stops.forEach((s, i) => gate(W, i));
   for (let i = 0; i < (LITE ? 9 : 18); i++) { const a = rand() * 6.28, x = Math.cos(a) * (3200 + rand() * 3000), z = -6000 + Math.sin(a) * (7500 + rand() * 3500), y = 760 + rand() * 520, k = 260 + rand() * 260; for (let n = 0; n < (LITE ? 5 : 8); n++) { const h = rand(), m = new THREE.Sprite(W.tones[h > .5 ? 0 : 1]); m.position.set(x + (rand() - .5) * k * 2, y + (h - .4) * k * .4, z + (rand() - .5) * k); m.scale.set(k * (.8 + rand() * .7), k * .5, 1); m.renderOrder = 3; g.add(m); W.puffs.push(m); } }
-  W.onSky = (i, env) => { coastU.uNi.value = [0, .06, .5, 1][i]; W.waterMat.envMap = env; W.waterMat.envMapIntensity = [.85, .8, .8, .7][i]; W.waterMat.needsUpdate = true; }; return W;
+  W.onSky = (i, env) => { coastU.uNi.value = SKIES[i].ni || 0; W.waterMat.envMap = env; W.waterMat.envMapIntensity = [.85, .8, .8, .8, .7][i]; W.waterMat.needsUpdate = true; }; return W;
 }
 /* 地面：石灰岩、灌木、梯田石牆、沙灘 */
 const coastF = FORTS.map(() => new V3());

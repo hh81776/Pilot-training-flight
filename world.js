@@ -160,19 +160,22 @@ const GEO_HOUSE = [0x8c3f2c, 0x4a5a60].map(roof => { const b = new Bag(); b.box(
 /* ───── 天色 ───── */
 const SKIES = [
   { id: 'day', name: '晴晝', sun: [.62, .5, .46], sunC: 0xffe6c0, sunI: 3.35, hemiS: 0x8fb4ee, hemiG: 0x6d664c, hemiI: 1.12, top: [.13, .34, .64], hor: [.74, .82, .88], fog: .000125, exp: .92, cloud: 1 },
-  { id: 'dawn', name: '晨霧', sun: [.72, .3, .38], sunC: 0xffd7a3, sunI: 3.1, hemiS: 0xb6cbdc, hemiG: 0x6f6957, hemiI: .95, top: [.33, .5, .67], hor: [.9, .86, .79], fog: .0002, exp: .95, cloud: .85 },
-  { id: 'dusk', name: '夕照', sun: [-.62, .2, -.62], sunC: 0xffa25c, sunI: 3.5, hemiS: 0xa9aed6, hemiG: 0x7d5f52, hemiI: 1.25, top: [.2, .25, .48], hor: [.96, .68, .46], fog: .00014, exp: 1, cloud: 1.1 },
-  { id: 'night', name: '入夜', sun: [-.55, .3, -.6], sunC: 0x86a8e0, sunI: 1.15, hemiS: 0x3f6db0, hemiG: 0x232a3a, hemiI: 1.15, top: [.012, .055, .16], hor: [.1, .3, .5], fog: .00011, exp: 1.05, cloud: .95 }
+  { id: 'dawn', name: '晨霧', ni: .06, sun: [.72, .3, .38], sunC: 0xffd7a3, sunI: 3.1, hemiS: 0xb6cbdc, hemiG: 0x6f6957, hemiI: .95, top: [.33, .5, .67], hor: [.9, .86, .79], fog: .0002, exp: .95, cloud: .85 },
+  /* disc＝天上太陽的位置（貼近地平線），sun＝打光方向（稍高，地面才不會全黑） */
+  { id: 'dusk', name: '夕陽', sun: [-.42, .25, -.87], disc: [-.26, .085, -.96], sz: 1, gl: [1, .4, .1, .75], warm: 1, ni: .5, sunC: 0xff9448, sunI: 3.7, hemiS: 0xb0a4cc, hemiG: 0x86604c, hemiI: 1.3, top: [.2, .25, .5], hor: [.97, .62, .38], fog: .00014, exp: 1, cloud: 1.1 },
+  { id: 'eve', name: '傍晚', sun: [-.42, .42, -.8], disc: [-.26, -.07, -.96], gl: [1, .36, .16, .8], nt: .42, ni: .9, sunC: 0xd59ab4, sunI: 1.25, hemiS: 0x7480c4, hemiG: 0x453f56, hemiI: 1.3, top: [.055, .1, .3], hor: [.47, .4, .56], fog: .00012, exp: 1.05, cloud: .95 },
+  { id: 'night', name: '入夜', nt: 0, ni: 1, sun: [-.55, .3, -.6], sunC: 0x86a8e0, sunI: 1.15, hemiS: 0x3f6db0, hemiG: 0x232a3a, hemiI: 1.15, top: [.012, .055, .16], hor: [.1, .3, .5], fog: .00011, exp: 1.05, cloud: .95 }
 ];
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
-  uniforms: { top: { value: new V3() }, hor: { value: new V3() }, sun: { value: new V3() }, sc: { value: new V3() }, N: { value: NOISE_TEX }, t: { value: 0 }, cl: { value: 1 }, nt: { value: 1 } },
+  uniforms: { top: { value: new V3() }, hor: { value: new V3() }, sun: { value: new V3() }, sc: { value: new V3() }, N: { value: NOISE_TEX }, t: { value: 0 }, cl: { value: 1 }, nt: { value: 1 }, sz: { value: 0 }, gl: { value: new THREE.Vector4() } },
   vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform sampler2D N;uniform float t,cl,nt;
+  fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform sampler2D N;uniform float t,cl,nt,sz;uniform vec4 gl;
   float cloud(vec2 p){return texture2D(N,p*.09+t*.0006).r*.62+texture2D(N,p*.31-t*.0011).g*.27+texture2D(N,p*.93).b*.11;}
   void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,h),.62));float s=max(dot(n,sun),0.);
-  c+=sc*(pow(s,6.)*.16+pow(s,60.)*.3+smoothstep(.9994,.9998,s)*2.);
-  if(n.y>.015){vec2 p=n.xz/(n.y+.12);float a=cloud(p),b=cloud(p+sun.xz*.22);float m=smoothstep(.485,.62,a)*cl*smoothstep(.01,.13,n.y);float e=clamp(.62+(a-b)*5.2-smoothstep(.58,.78,a)*.5,0.,1.);vec3 lit=mix(mix(vec3(.43,.46,.52),hor*.7,.3),mix(vec3(1.),sc,.45),e);lit*=mix(vec3(.16,.27,.42),vec3(1.),nt);c=mix(c,lit,clamp(m,0.,.96));}
+  c+=sc*(pow(s,6.)*.16+pow(s,60.)*.3+smoothstep(.9994,.9998,s)*2.*(1.-sz));
+  float az=max(dot(normalize(n.xz+1e-5),normalize(sun.xz)),0.);c=mix(c,gl.rgb,gl.a*exp(-h*7.)*(.18+.82*pow(az,3.)));c+=sz*(vec3(1.,.55,.2)*pow(s,260.)*.55);float disc=sz*smoothstep(.99885,.99905,s);c=mix(c,vec3(1.,.86,.52),disc);
+  if(n.y>.015){vec2 p=n.xz/(n.y+.12);float a=cloud(p),b=cloud(p+sun.xz*.22);float m=smoothstep(.485,.62,a)*cl*smoothstep(.01,.13,n.y);float e=clamp(.62+(a-b)*5.2-smoothstep(.58,.78,a)*.5,0.,1.);vec3 lit=mix(mix(vec3(.43,.46,.52),hor*.7,.3),mix(vec3(1.),sc,.45),e);lit*=mix(vec3(.16,.27,.42),vec3(1.),nt);c=mix(c,lit,clamp(m,0.,.96)*(1.-disc*.6));}
   gl_FragColor=vec4(c,1.);}`
 });
 
@@ -208,6 +211,7 @@ function buildWorld0(R) {
   if (R.city) return buildCity(R);
   if (R.coast) return buildCoast(R);
   if (R.isle) return buildIsle(R);
+  if (R.north) return buildNorth(R);
   if (R.hyd) return buildBay(R);
   const f = makeField(R), g = new THREE.Group(), W = { f, g, R, tick: [], buckets: [] }, rand = rng(R.L + R.fw);
   const add = (geo, mat, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
@@ -335,4 +339,4 @@ function buildWorld0(R) {
   if (R.fire) buildFires(W, add);
   return W;
 }
-function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }
+function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, ...NORTH_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }

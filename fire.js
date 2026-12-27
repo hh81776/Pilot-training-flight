@@ -42,7 +42,7 @@ function buildFires(W, add) {
   /* 湖上的舀水浮標 */
   { const l = []; for (let i = 0; i < 4; i++) [-1, 1].forEach(s => [-230, -80, 80, 230].forEach(d => { const z = FZ(i) - 830 + d, x = f.rc(z) + s * (f.rw(z) - 14); l.push([x, f.water(z), z]); })); const im = new THREE.InstancedMesh(GEO_BUOY[0], MAT_V, l.length), M = new THREE.Matrix4; l.forEach((q, i) => im.setMatrixAt(i, M.makeTranslation(...q))); im.frustumCulled = false; g.add(im); }
   /* 煙霾天色 */
-  W.onSky = i => { const u = skyMat.uniforms, hz = [[.86, .7, .53], [.88, .74, .58], [.93, .57, .33], [.2, .12, .1]][i], tp = [[.42, .45, .5], [.5, .5, .5], [.35, .27, .33], [.03, .03, .06]][i]; u.hor.value.lerp(new V3(...hz), .75); u.top.value.lerp(new V3(...tp), .6); scene.fog.color.setRGB(u.hor.value.x * .95, u.hor.value.y * .93, u.hor.value.z * .9); scene.fog.density *= 1.55; sun.color.lerp(new THREE.Color(0xffa860), .45); U.nt.value = i === 3 ? 0 : 1; lakeEnv(); };
+  W.onSky = i => { const u = skyMat.uniforms, hz = [[.86, .7, .53], [.88, .74, .58], [.93, .5, .26], [.42, .27, .27], [.2, .12, .1]][i], tp = [[.42, .45, .5], [.5, .5, .5], [.35, .27, .33], [.12, .11, .2], [.03, .03, .06]][i]; u.hor.value.lerp(new V3(...hz), .75); u.top.value.lerp(new V3(...tp), .6); scene.fog.color.setRGB(u.hor.value.x * .95, u.hor.value.y * .93, u.hor.value.z * .9); scene.fog.density *= 1.55; sun.color.lerp(new THREE.Color(0xffa860), .45); U.nt.value = SKIES[i].nt ?? 1; lakeEnv(); };
 }
 
 /* ───── 任務 ───── */
