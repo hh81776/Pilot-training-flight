@@ -1,7 +1,7 @@
 /* 靶場：機槍、飛彈、標靶、特效與瞄準畫面 */
 /* 城市地圖一律禁止開火：機槍、飛彈、標靶、瞄準畫面全部停用 */
 const turb = () => !!PLANES[save.craft].armed && !PLANES[save.craft].ww, MN = () => PLANES[save.craft].ww ? '火箭' : '飛彈';
-const jetP = () => !!PLANES[save.craft].armed, armed = () => jetP() && !ROUTES[save.route].city && !ROUTES[save.route].north;
+const jetP = () => !!PLANES[save.craft].armed, armed = () => jetP() && !ROUTES[save.route].city && !ROUTES[save.route].north && !ROUTES[save.route].tour;
 /* ───── 特效池 ───── */
 const FX = (() => {
   const g = new THREE.Group(); scene.add(g); const pool = [...Array(LITE ? 110 : 210)].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF, transparent: true, depthWrite: false })); s.visible = false; s.renderOrder = 4; g.add(s); return { s, t: 1, d: 0, v: new V3() }; }); let n = 0;

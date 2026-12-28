@@ -40,7 +40,7 @@ function nightLights(W) {
       const pz = d > 0 ? -R.L + 245 : -2 * f.L - 930 - (-R.L + 245); for (let i = 0; i < 4; i++) { const x = cx - d * (25 + i * 3.4) * (hyd ? 2.6 : 1); lt(x, y + 1.3, pz, WH, 5, d, 3, .052 + i * .013); }
     });
   };
-  if (hyd) { lane(0, IS.SEA, 600, -290, 46, 0); lane(f.endX, IS.SEA, -R.L + 470, -R.L - 700, 56, 1); } else { lane(0, f.P, 575, -32, 13.4, 0); lane(f.endX, f.E, -R.L + 345, -R.L - 1420, 18.4, 1); }
+  if (hyd) { lane(0, IS.SEA, 600, -290, 46, 0); lane(f.endX, IS.SEA, -R.L + 470, -R.L - 700, 56, 1); } else { if (!R.tour) lane(0, f.P, 575, -32, 13.4, 0); lane(f.endX, f.E, -R.L + 345, -R.L - 1420, 18.4, 1); }
   /* 風標旗照明與機場旋轉燈塔 */
   const dx = hyd ? 80 : 44; W.socks = W.socks || []; [[-dx, 285], [dx, 285], [-dx, -1290], [dx, -1290]].forEach(([o, z]) => { const x = f.endX + o, y = hyd ? IS.SEA : f.h(x, -R.L + z); lt(x, y + 27.5, -R.L + z, RD, 2.6); [-5, 5].forEach(e => lt(x + e, y + 1.6, -R.L + z + 5, WH, 2.4)); });
   { const x = f.endX + (hyd ? R.north ? -150 : 150 : 52), z = -R.L + (hyd ? 60 : -56), y = (hyd ? IS.SEA : f.E) + (hyd ? 24 : 14); lt(x, y, z, 0xffffff, 15, 0, 4, 0); lt(x, y, z, GR, 15, 0, 4, Math.PI); }
