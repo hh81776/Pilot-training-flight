@@ -82,7 +82,7 @@ h1,h2,b.sf{font-family:var(--sf);font-weight:900;margin:0}
     <div class="crafts" id="crafts" role="group" aria-label="機型"></div>
     <div class="foot">
       <div class="paints" id="paints" role="group" aria-label="塗裝"></div>
-      <div class="cta"><button class="btn" id="bBook">飛行手冊</button><button class="btn" id="bLand">降落練習</button><button class="btn go" id="bGo">起飛送信</button></div>
+      <div class="cta"><button class="btn" id="bBook">飛行手冊</button><button class="btn" id="bLand">起降練習</button><button class="btn go" id="bGo">起飛送信</button></div>
     </div>
   </div>
 </main>
@@ -160,7 +160,7 @@ h1,h2,b.sf{font-family:var(--sf);font-weight:900;margin:0}
   <canvas class="prof" id="prof" width="880" height="128"></canvas>
   <div class="spd"><b id="spd">0</b><em>節</em><div class="thrB" id="thrB"><div class="thr"><i id="thr"></i></div></div><div class="thrR"><span id="thrT">油門 0%</span><button id="aIdle">收光<small>Z</small></button></div><div class="flaps" id="flaps"><span>襟翼</span><button>收</button><button>放下</button></div></div>
   <div class="glide" id="glide"></div>
-  <canvas id="wsk" width="184" height="214"></canvas><div class="acts"><button id="aMsl" hidden>飛彈<small>G</small><b id="mslN">6</b></button><button id="aBmb" hidden>炸彈<small>B</small><b id="bmbN">12</b></button><button id="aGun" hidden>機槍<small>空白</small><b id="gunN">1174</b></button><button id="aGear">機輪<small>L</small><b id="gearT">已放下</b></button><button id="aFlap">襟翼<small>F</small><b id="flapT">收起</b></button></div>
+  <canvas id="wsk" width="184" height="242"></canvas><div class="acts"><button id="aMsl" hidden>飛彈<small>G</small><b id="mslN">6</b></button><button id="aBmb" hidden>炸彈<small>B</small><b id="bmbN">12</b></button><button id="aGun" hidden>機槍<small>空白</small><b id="gunN">1174</b></button><button id="aGear">機輪<small>L</small><b id="gearT">已放下</b></button><button id="aFlap">襟翼<small>F</small><b id="flapT">收起</b></button></div>
   <div class="pad stick sl" id="stickL" aria-label="左手桿：油門與方向舵"><i></i></div>
   <div class="pad stick sr" id="stick" aria-label="右手桿：升降舵與副翼"><i></i></div>
 </div>
@@ -205,40 +205,40 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 @media(max-height:820px) and (min-height:481px) and (min-width:521px){.routes{flex-wrap:wrap}.routes button{flex:0 0 auto;white-space:nowrap;padding:7px 13px}.routes button span{display:none}}
 @media(max-height:620px) and (min-height:481px){.routes button span,.crafts small{display:none}#menu h1{font-size:36px}}
 @media(max-height:700px) and (max-width:520px){#intro{display:none}}
-#wsk{display:none;position:absolute;width:104px;height:121px;left:calc(20px + var(--l));top:calc(64px + var(--t));pointer-events:none}
-@media(max-width:820px) and (min-height:481px){#wsk{left:auto;right:calc(12px + var(--r));top:auto;bottom:calc(424px + var(--b));width:80px;height:93px}}
-@media(max-width:385px) and (min-height:481px){#wsk{bottom:calc(402px + var(--b));width:68px;height:79px}}
-@media(max-height:480px){#wsk{left:calc(152px + var(--l));top:calc(56px + var(--t));width:78px;height:91px}}
+#wsk{display:none;position:absolute;width:104px;height:137px;left:calc(20px + var(--l));top:calc(64px + var(--t));pointer-events:none}
+@media(max-width:820px) and (min-height:481px){#wsk{left:auto;right:calc(12px + var(--r));top:auto;bottom:calc(424px + var(--b));width:80px;height:105px}}
+@media(max-width:385px) and (min-height:481px){#wsk{bottom:calc(402px + var(--b));width:68px;height:89px}}
+@media(max-height:480px){#wsk{left:calc(152px + var(--l));top:calc(56px + var(--t));width:78px;height:103px}}
 @media(max-height:480px) and (max-width:820px){#wsk{top:calc(84px + var(--t))}}
 </style>
 <dialog id="dlg"><div class="dlg" id="dlgC"></div></dialog>
 
 <script src="three.min.js"></script>
-<script src="world.js?v=48"></script>
-<script src="city.js?v=48"></script>
-<script src="coast.js?v=48"></script>
-<script src="isle.js?v=48"></script>
-<script src="bay.js?v=48"></script>
-<script src="fire.js?v=48"></script>
-<script src="tamsui.js?v=48"></script>
-<script src="north.js?v=48"></script>
-<script src="wind.js?v=48"></script>
-<script src="plane.js?v=48"></script>
-<script src="t34.js?v=48"></script>
-<script src="a10.js?v=48"></script>
-<script src="jets.js?v=48"></script>
-<script src="c119.js?v=48"></script>
-<script src="rescue.js?v=48"></script>
-<script src="warbirds.js?v=48"></script>
-<script src="hog.js?v=48"></script>
-<script src="cessna.js?v=48"></script>
-<script src="sfcity.js?v=48"></script>
-<script src="sf.js?v=48"></script>
-<script src="istanbul.js?v=48"></script>
-<script src="game.js?v=48"></script>
-<script src="lights.js?v=48"></script>
-<script src="range.js?v=48"></script>
-<script src="cockpit.js?v=48"></script>
-<script src="boot.js?v=48"></script>
+<script src="world.js?v=49"></script>
+<script src="city.js?v=49"></script>
+<script src="coast.js?v=49"></script>
+<script src="isle.js?v=49"></script>
+<script src="bay.js?v=49"></script>
+<script src="fire.js?v=49"></script>
+<script src="tamsui.js?v=49"></script>
+<script src="north.js?v=49"></script>
+<script src="wind.js?v=49"></script>
+<script src="plane.js?v=49"></script>
+<script src="t34.js?v=49"></script>
+<script src="a10.js?v=49"></script>
+<script src="jets.js?v=49"></script>
+<script src="c119.js?v=49"></script>
+<script src="rescue.js?v=49"></script>
+<script src="warbirds.js?v=49"></script>
+<script src="hog.js?v=49"></script>
+<script src="cessna.js?v=49"></script>
+<script src="sfcity.js?v=49"></script>
+<script src="sf.js?v=49"></script>
+<script src="istanbul.js?v=49"></script>
+<script src="game.js?v=49"></script>
+<script src="lights.js?v=49"></script>
+<script src="range.js?v=49"></script>
+<script src="cockpit.js?v=49"></script>
+<script src="boot.js?v=49"></script>
 </body>
 </html>

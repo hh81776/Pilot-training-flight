@@ -87,7 +87,7 @@ function buildF4(D, paint) {
   const bg = K.bomb(), bombs = []; [2.35, -2.35, 3.75, -3.75].forEach((x, k) => { const s0 = k < 2 ? 11.2 : 12.6, y = -1.12; py(x, y, s0, 1.9, .42);[[-.22, -.05, -.6], [.22, -.05, -.6], [0, -.3, -.6], [-.22, -.05, 1.1], [.22, -.05, 1.1], [0, -.3, 1.1]].slice(0, k < 2 ? 6 : 3).forEach(([a, b, c]) => { const m = mk(bg, MAT_V); m.position.set(x + a, y - .12 + b, Z(s0) + c); bombs.push(m); }); });
   const racks = [[.95, -1.06, 8.6], [-.95, -1.06, 8.6], [.8, -1.02, 12.6], [-.8, -1.02, 12.6], [3, -1.05, 11.6], [-3, -1.05, 11.6]].map(([x, y, s], i) => { const m = missileMesh(); m.scale.set(1, 1, 1.35); m.position.set(x, y, Z(s)); if (i > 3) py(x, y + .1, s, 1.4, .3); M.add(m); return m; });
   const lg = K.gearSet(-2.45, [-.8, 4], [2.75, -.75, 11.9], .44), ck = K.cockpit(1.02, 4.15);
-  return K.done({ GY: -2.45, ck, racks, bombs, lg, fl: fl2, ab: 1, bea: [0, 1.0, Z(10.5)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((q, i) => q.rotation.x = (i ? -ix : ix) * .35 + br * .3); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3 + br * .3, Math.min(1, dt * 2))); stab.forEach(q => q.rotation.x = -iy * .25); rud.rotation.y = ix * .18; });
+  return K.done({ GY: -2.45, ck, racks, bombs, lg, fl: fl2, ab: 1, bea: [0, 1.0, Z(10.5)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((q, i) => q.rotation.x = (i ? -ix : ix) * .35 + br * .3); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3 + br * .3, Math.min(1, dt * 2))); stab.forEach(q => q.rotation.x = -iy * .25); rud.rotation.y = ix * .18 + (S.rd || 0) * .3; });
 }
 
 /* ───── A-6：大圓鼻、並列雙座、彎曲加油管 ───── */
@@ -111,7 +111,7 @@ function buildA6(D, paint) {
   /* 機腹機砲莢艙 */
   ball(0, -1.5, Z(3.6), .17, .16, 1, dark); rod(new V3(0, -1.5, Z(2.6)), new V3(0, -1.5, Z(3)), .05, dark);
   const lg = K.gearSet(-2.35, [-1, 2.4], [1.65, -.9, 8], .46), ck = K.cockpit(1.12, 3.75);
-  return K.done({ GY: -2.35, ck, racks, bombs, lg, fl: fl2, ab: 0, bea: [0, 1.16, Z(7)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((q, i) => q.rotation.x = br * .8 + (i ? -ix : ix) * .25); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3, Math.min(1, dt * 2))); stab.forEach((q, i) => q.rotation.x = -iy * .25 + (i ? 1 : -1) * ix * .06); rud.rotation.y = ix * .18; });
+  return K.done({ GY: -2.35, ck, racks, bombs, lg, fl: fl2, ab: 0, bea: [0, 1.16, Z(7)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((q, i) => q.rotation.x = br * .8 + (i ? -ix : ix) * .25); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3, Math.min(1, dt * 2))); stab.forEach((q, i) => q.rotation.x = -iy * .25 + (i ? 1 : -1) * ix * .06); rud.rotation.y = ix * .18 + (S.rd || 0) * .3; });
 }
 
 /* ───── F-14：可變後掠翼、雙垂尾、長氣泡艙罩 ───── */
@@ -137,5 +137,5 @@ function buildF14(D, paint) {
   const bg = K.bomb(.19, 2.2), bombs = []; [-.42, .42].forEach(x => [9, 11.4, 13.8].forEach(s => { const m = mk(bg, MAT_V); m.position.set(x, -.42, Z(s)); bombs.push(m); })); [2.35, -2.35].forEach(x => { const m = mk(bg, MAT_V); m.position.set(x, -.62, Z(12.2)); bombs.push(m); });
   const racks = [[2.75, -.3, 9.9], [-2.75, -.3, 9.9], [2.4, -.72, 9.7], [-2.4, -.72, 9.7], [3.08, -.05, 10.3], [-3.08, -.05, 10.3]].map(([x, y, s], i) => { const p = mk(new THREE.BoxGeometry(.09, .5, 1.1), sk); p.position.set(x * .96, y + .22, Z(s + .3)); const m = missileMesh(); m.scale.set(1, 1, i > 1 && i < 4 ? 1.4 : 1.1); m.position.set(x, y, Z(s)); M.add(m); return m; });
   const lg = K.gearSet(-2.35, [-.7, 4], [2.05, -.5, 11.8], .46), ck = K.cockpit(1.06, 4.2); let sw = 0;
-  return K.done({ GY: -2.35, ck, racks, bombs, lg, fl: fl2, ab: 1, bea: [0, .95, Z(8.6)] }, (dt, rpm, ix, iy, flap, t, br) => { const want = mode === 'fly' && !S.ground ? smooth(58, 112, S.V) * (flap ? 0 : 1) : 0; sw = lerp(sw, want, Math.min(1, dt * 1.6)); wg.forEach((g, i) => g.rotation.y = (i ? 1 : -1) * sw * .82); al.forEach((q, i) => q.rotation.x = (i ? -ix : ix) * .3 * (1 - sw) + br * .3); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3 * (1 - sw), Math.min(1, dt * 2))); stab.forEach((q, i) => q.rotation.x = -iy * .28 + (i ? 1 : -1) * ix * .1); rud.forEach(r => r.rotation.y = ix * .16); });
+  return K.done({ GY: -2.35, ck, racks, bombs, lg, fl: fl2, ab: 1, bea: [0, .95, Z(8.6)] }, (dt, rpm, ix, iy, flap, t, br) => { const want = mode === 'fly' && !S.ground ? smooth(58, 112, S.V) * (flap ? 0 : 1) : 0; sw = lerp(sw, want, Math.min(1, dt * 1.6)); wg.forEach((g, i) => g.rotation.y = (i ? 1 : -1) * sw * .82); al.forEach((q, i) => q.rotation.x = (i ? -ix : ix) * .3 * (1 - sw) + br * .3); fp.forEach(q => q.rotation.x = lerp(q.rotation.x, flap * .3 * (1 - sw), Math.min(1, dt * 2))); stab.forEach((q, i) => q.rotation.x = -iy * .28 + (i ? 1 : -1) * ix * .1); rud.forEach(r => r.rotation.y = ix * .16 + (S.rd || 0) * .3); });
 }

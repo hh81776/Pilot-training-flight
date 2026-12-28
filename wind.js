@@ -1,7 +1,26 @@
 /* 目的地風向：每趟隨機。風標旗指出風往哪裡吹，逆風降落最安全；跑道兩頭都能降落 */
-const LD = { wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, meshes: [],
+/* 側風：強度可在「起降練習」與暫停畫面選擇；無風時沒有側風 */
+const XWN = ['無', '小', '中', '大'], XW = () => save.wind ? save.xw ?? 2 : 0;
+const LD = { tx: 0, tz: 0, sg: [1, 1], wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, meshes: [],
   /* 抽風向：一半機率迎面、一半機率從背後，再帶一點側風 */
-  roll() { const s = [.4, 4.2, 6.6, 8.8][save.wind] * (save.wind ? .88 + Math.random() * .24 : 1), a = (Math.random() - .5) * .66; LD.rev = !W.R.tour && save.wind > 0 && Math.random() < .5; const d = LD.rev ? -1 : 1; LD.spd = s; LD.wx = Math.sin(a) * s; LD.wz = Math.cos(a) * s * d; LD.pts = null; LD.told = false; },
+  roll() { const s = [.4, 4.2, 6.6, 8.8][save.wind] * (save.wind ? .88 + Math.random() * .24 : 1), a = (Math.random() - .5) * .66; LD.rev = !W.R.tour && save.wind > 0 && Math.random() < .5; const d = LD.rev ? -1 : 1; LD.sg = [Math.random() < .5 ? -1 : 1, Math.random() < .5 ? -1 : 1]; LD.a0 = [Math.sin(a) * s, Math.cos(a) * s * d]; LD.cross(); LD.pts = null; LD.told = false; },
+  /* 依側風強度算出降落端 (wx,wz) 與起飛端 (tx,tz) 的風；東西向就是跑道的側風 */
+  cross() { const c = [0, 3, 5.2, 7.7][XW()], q = save.wind ? 1 : .1, [x, z] = LD.a0 || [0, 0]; LD.wx = c ? LD.sg[0] * c : x * .3 * q; LD.wz = z * (c ? .75 : 1) * q; LD.spd = Math.hypot(LD.wx, LD.wz); LD.tx = W.R.tour ? LD.wx : c ? LD.sg[1] * c : .4 * q; LD.tz = W.R.tour ? LD.wz : [.3, 2.5, 3.2, 3.8][save.wind]; },
+  /* 起飛端風力：離地後隨高度與距離淡出，進峽谷前就平順 */
+  dep() { if (mode !== 'fly' || !run || run.practice || W.R.tour && TR.landing()) return 0; return S.ground && !run.air ? 1 : smooth(-1000, -700, S.z) * (1 - smooth(25, 90, S.y - W.f.P)); },
+  /* 飛機所在位置的風 [東西, 南北] */
+  w() { const k = LD.k(S.z), d = k > .001 ? 0 : LD.dep(), n = 1 + .16 * noise(time * .35, 50); return [(LD.wx * k + LD.tx * d) * n, LD.wz * k]; },
+  /* 靠近跑道的程度：方向舵在這裡用來「擺正機頭」，離開跑道後照常轉彎 */
+  zone(agl) { return XW() ? Math.max(LD.k(S.z), LD.dep()) * (1 - smooth(50, 110, agl)) : 0; },
+  rw() { return Math.round(S.yaw / Math.PI) * Math.PI; },
+  side(dep) { const c = dep ? LD.tx : LD.wx * (LD.rev && Math.cos(S.yaw) < 0 ? -1 : 1); return [Math.abs(c), c > 0 ? '左' : '右', c > 0 ? '右' : '左']; },
+  key(s) { return LITE || document.body.classList.contains('touch') ? `左桿往${s}` : `按 ${s === '左' ? 'Q' : 'E'}`; },
+  /* 踩舵提示 */
+  tip(agl) {
+    if (auto || !XW() || run.dead) return ''; const f = W.f, c = Math.cos(S.yaw) < 0 ? -1 : 1, d = S.ground && !run.air;
+    if (S.ground) { if (S.V < 5) { if (!d) return ''; const [v, a, b] = LD.side(1); return `${a}側風 ${Math.round(v * 1.944)} 節，加速時踩${b}舵（${LD.key(b)}）`; } const px = (S.x - (run.air ? f.endX : 0) + (-Math.sin(S.yaw) * S.V) * 1.5) * c; if (Math.abs(px) < 5) return ''; const s = px > 0 ? '左' : '右'; return `往${px > 0 ? '右' : '左'}偏了，踩${s}舵（${LD.key(s)}）`; }
+    if (run.air && agl < 9 && LD.k(S.z) > .5 && f.onRunway(S.x, S.z) === 2 && S.vy < .5) { const e = S.yaw + S.slip - LD.rw(); if (Math.abs(e) > .06) { const s = e > 0 ? '右' : '左'; return `踩${s}舵擺正機頭（${LD.key(s)}）`; } } return '';
+  },
   last() { if (W.R.tour) return run && TR.landing() ? 1e9 : -1e9; return W.f.stops[W.f.stops.length - 1].z; },
   k(z) { return smooth(LD.last() - 600, LD.last() - 1100, z); },
   /* 順風為正、逆風為負（公尺／秒） */
@@ -9,9 +28,9 @@ const LD = { wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, mes
   /* 由另一頭降落：把跑道座標鏡射，沿用同一套下滑道 */
   mz(z) { return -2 * W.f.L - 930 - z; },
   facing() { return !W.R.tour && Math.cos(S.yaw) < -.2 && S.z < W.f.endZ + 600; },
-  yaw(end) { return (end ? Math.atan2(-LD.wz, LD.wx) : -1.4) + Math.sin(time * .7) * .07; },
-  droop(end) { const s = end ? LD.spd : 5; return -(1 - smooth(0, 7.5, s)) * 1.25 - .06 + Math.sin(time * 3.1) * .05 * Math.min(1, s / 4); },
-  touch() { const a = LD.along(), t = LD.wz && Math.abs(LD.spd) > 1; S.V = Math.max(4, S.V + a); /* 觸地後改看地速 */ const vx = -Math.sin(S.yaw) * S.V + 0, vz = -Math.cos(S.yaw) * S.V; S.yaw = Math.round(S.yaw / Math.PI) * Math.PI + (S.yaw - Math.round(S.yaw / Math.PI) * Math.PI) * .25; if (!t || W.f.onRunway(S.x, S.z) !== 2) { run.wb = 0; return ''; } run.wb = a < 0 ? 150 : -100; run.score += run.wb; return a < 0 ? '逆風降落 +150' : `順風降落 -100，多滑行 ${Math.round(a * 1.944)} 節`; },
+  yaw(end) { return (end ? Math.atan2(-LD.wz, LD.wx) : Math.atan2(-LD.tz, LD.tx)) + Math.sin(time * .7) * .07; },
+  droop(end) { const s = end ? LD.spd : Math.hypot(LD.tx, LD.tz); return -(1 - smooth(0, 7.5, s)) * 1.25 - .06 + Math.sin(time * 3.1) * .05 * Math.min(1, s / 4); },
+  touch() { const a = LD.along(), t = LD.wz && Math.abs(LD.spd) > 1; S.V = Math.max(4, S.V + a); /* 觸地後改看地速；機頭沒擺正，輪胎會側滑一下 */ const rw = LD.rw(), e = S.yaw + S.slip - rw, xw = XW() && Math.abs(LD.wx) > 1.5; S.sk = xw ? clamp(-Math.sin(S.yaw) * S.V + LD.w()[0], -3.5, 3.5) : 0; S.yaw = rw + e * (xw ? .35 : .25); S.slip = e * (xw ? .65 : 0); run.xb = 0; if (W.f.onRunway(S.x, S.z) !== 2) { run.wb = 0; return ''; } let x = ''; if (xw) { const d = Math.abs(e) * 57.3; run.xb = d < 4 ? 150 : d < 7 ? 80 : 0; run.score += run.xb; if (d > 7) tone([1150, 980], .09, .16); x = d < 4 ? '機頭完全對正 +150' : d < 7 ? `機頭偏 ${Math.round(d)}°，還算正 +80` : `機頭歪了 ${Math.round(d)}°，觸地前要踩舵擺正`; } if (!t) { run.wb = 0; return x; } run.wb = a < 0 ? 150 : -100; run.score += run.wb; return (x ? x + '　' : '') + (a < 0 ? '逆風降落 +150' : `順風降落 -100，多滑行 ${Math.round(a * 1.944)} 節`); },
   /* 代飛的反向進場航線：從旁邊飛過跑道，迴轉後逆風降落 */
   plan() {
     const f = W.f, D = P.userData.D, L = f.L, sd = 1, zt = -L - 1230, FD = W.R.city ? 1400 : 900, Rr = Math.max(150, Math.pow(D.vs * 1.55, 2) / 12.6), xo = f.endX + sd * Rr * 2, z0 = S.z, zf = zt - FD, p = []; const x0 = S.x, y0 = S.y, val = !(W.R.coast || W.R.isle || W.R.north || W.R.hyd || W.R.city), zs = val ? Math.min(z0, -L + 330) : z0, z1 = val ? Math.min(zs - 700, -L - 420) : Math.min(z0 - 500, -L + 150);
@@ -21,13 +40,13 @@ const LD = { wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, mes
   },
   aim(dist) { const p = LD.pts; let b = LD.i, d = 1e9; for (let i = LD.i; i < Math.min(p.length, LD.i + 40); i++) { const q = Math.hypot(p[i][0] - S.x, p[i][1] - S.z); if (q < d) { d = q; b = i; } } LD.i = b; return p[Math.min(p.length - 1, b + Math.round(dist / 15))]; },
   /* 接近機場時提醒 */
-  step() { if (LD.told || run.dead || !run.air || S.z > LD.last() - 620) return; LD.told = true; say('前方機場　看風標旗', W.R.tour ? '由南往北進場，旗尾朝向你就是逆風，對準綠色光框下降' : LD.spd < 1 ? '幾乎無風，旗子下垂，兩頭都能降落' : '旗尾朝向你＝逆風，直接降落；旗尾背向你＝順風，繞到另一頭', 6.5); },
+  step() { if (LD.told || run.dead || !run.air || S.z > LD.last() - 620) return; LD.told = true; if (XW()) { const [v, a, b] = LD.side(); return say(`前方機場　${a}側風 ${Math.round(v * 1.944)} 節`, `機頭朝${a}偏一點，對著風飛直線；快觸地時踩${b}舵擺正機頭` + (LD.rev ? '。目前順風，繞到另一頭更好降' : ''), 7.5); } say('前方機場　看風標旗', W.R.tour ? '由南往北進場，旗尾朝向你就是逆風，對準綠色光框下降' : LD.spd < 1 ? '幾乎無風，旗子下垂，兩頭都能降落' : '旗尾朝向你＝逆風，直接降落；旗尾背向你＝順風，繞到另一頭', 6.5); },
   /* 螢幕上的風標旗：機頭朝上，灰條是跑道 */
   hud() {
-    const c = LD.cv ||= $('wsk'), on = mode === 'fly' && !run.dead && run.air && !(S.ground && S.V < 2) && S.z < LD.last() - 350; c.style.display = on ? 'block' : 'none'; c.style.marginLeft = W.R.tour && innerWidth > 820 && innerHeight > 560 ? $('tmap').offsetWidth + 10 + 'px' : ''; if (!on) return; const g = c.getContext('2d'), X = 92, Y = 86, y = S.yaw; g.clearRect(0, 0, 184, 214); g.fillStyle = 'rgba(13,20,21,.74)'; g.beginPath(); g.arc(X, Y, 80, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(247,239,223,.5)'; g.stroke();
+    const c = LD.cv ||= $('wsk'), dep = LD.dep() > .1 && XW() > 0, on = mode === 'fly' && !run.dead && (dep || run.air && !(S.ground && S.V < 2) && S.z < LD.last() - 350), WX = dep ? LD.tx : LD.wx, WZ = dep ? LD.tz : LD.wz, SP = Math.hypot(WX, WZ); c.style.display = on ? 'block' : 'none'; c.style.marginLeft = W.R.tour && innerWidth > 820 && innerHeight > 560 ? $('tmap').offsetWidth + 10 + 'px' : ''; if (!on) return; const g = c.getContext('2d'), X = 92, Y = 86, y = S.yaw; g.clearRect(0, 0, 184, 242); g.fillStyle = 'rgba(13,20,21,.74)'; g.beginPath(); g.arc(X, Y, 80, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(247,239,223,.5)'; g.stroke();
     g.save(); g.translate(X, Y); g.save(); g.rotate(y); g.fillStyle = '#7d8486'; g.fillRect(-13, -66, 26, 132); g.fillStyle = '#f7efdf'; for (let k = -54; k < 54; k += 22) g.fillRect(-1.5, k, 3, 12); g.restore();
-    const vx = LD.wx * Math.cos(y) - LD.wz * Math.sin(y), vy = LD.wx * Math.sin(y) + LD.wz * Math.cos(y); g.rotate(Math.atan2(vy, vx) + Math.sin(time * 3) * .04); const l = LD.spd < 1 ? 26 : 62; for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, w = q => 15 - q * 8; g.fillStyle = i % 2 ? '#fff' : '#ff5a2a'; g.beginPath(); g.moveTo(a * l, -w(a)); g.lineTo(b * l, -w(b)); g.lineTo(b * l, w(b)); g.lineTo(a * l, w(a)); g.fill(); } g.fillStyle = '#20282a'; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.restore();
-    g.fillStyle = '#f7efdf'; g.beginPath(); g.moveTo(X, 2); g.lineTo(X - 9, 18); g.lineTo(X + 9, 18); g.fill(); g.textAlign = 'center'; g.font = '700 27px "Noto Sans TC",sans-serif'; const a = LD.along(), t = LD.spd < 1 ? '無風' : `${a < 0 ? '逆風' : '順風'} ${Math.round(LD.spd * 1.944)} 節`; g.fillStyle = LD.spd < 1 ? '#f7efdf' : a < 0 ? '#9be38a' : '#ff8a70'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText(t, X, 201); g.shadowBlur = 0;
+    const vx = WX * Math.cos(y) - WZ * Math.sin(y), vy = WX * Math.sin(y) + WZ * Math.cos(y); g.rotate(Math.atan2(vy, vx) + Math.sin(time * 3) * .04); const l = SP < 1 ? 26 : 62; for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, w = q => 15 - q * 8; g.fillStyle = i % 2 ? '#fff' : '#ff5a2a'; g.beginPath(); g.moveTo(a * l, -w(a)); g.lineTo(b * l, -w(b)); g.lineTo(b * l, w(b)); g.lineTo(a * l, w(a)); g.fill(); } g.fillStyle = '#20282a'; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.restore();
+    g.fillStyle = '#f7efdf'; g.beginPath(); g.moveTo(X, 2); g.lineTo(X - 9, 18); g.lineTo(X + 9, 18); g.fill(); g.textAlign = 'center'; g.font = '700 27px "Noto Sans TC",sans-serif'; const r = Math.cos(y) < 0 ? -1 : 1, a = -WZ * r, cx = WX * r, xw = Math.abs(cx) > 1.5; if (xw) { g.fillStyle = '#ffb35c'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText(`${cx > 0 ? '左' : '右'}側風 ${Math.round(Math.abs(cx) * 1.944)} 節`, X, 201); } const t = SP < 1 ? '無風' : `${a < 0 ? '逆風' : '順風'} ${Math.round((xw ? Math.abs(a) : SP) * 1.944)} 節`; g.fillStyle = SP < 1 ? '#f7efdf' : a < 0 ? '#9be38a' : '#ff8a70'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText(t, X, xw ? 232 : 201); g.shadowBlur = 0;
   } };
 /* 大型風標旗：紅白條紋、白色地面圓環；水上機場裝在浮臺上 */
 function windsocks(W) {
