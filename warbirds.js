@@ -1,8 +1,8 @@
 /* 經典戰鬥機：零式（A6M5）、P-51D、F-86。機身編號與座號為虛構；共用 jets.js 的零件工具箱 */
 PLANES.push(
-  { id: 'zero', ww: 1, brand: '日本二戰戰鬥機', name: '零式戰鬥機', sub: '輕巧靈活纏鬥王', desc: '機身輕、翼面大，轉彎最靈活，低速也很穩。缺點是極速不高。', st: [3, 5, 3], scale: 2.05, view: 2.15, hw: 8, armed: 1, rg: 1, gun: [0, .25, -2.2], ammo: 900, bombs: 4, bank: 1.3, vmax: 98, vs: 28, vr: 33, acc: 5.2, roll: 1.85, low: .92, cowl: 0x20252b },
-  { id: 'p51', ww: 1, brand: '美國二戰戰鬥機', name: 'P-51 野馬', sub: '長程護航銀翼', desc: '流線機身配水滴形座艙罩，衝得快、視野好，六挺機槍火力集中。', st: [4, 4, 4], scale: 1.95, view: 2.05, hw: 8, armed: 1, rg: 1, gun: [0, -.4, -1.2], ammo: 1300, bombs: 6, bank: 1.25, vmax: 114, vs: 32, vr: 38, acc: 5.9, roll: 1.65, low: .8, cowl: 0x4a4f35 },
-  { id: 'f86', brand: '後掠翼噴射', name: 'F-86 軍刀機', sub: '韓戰空優名機', desc: '機鼻進氣、機翼後掠的第一代噴射戰鬥機。滾轉俐落，速度與靈活兼具。', st: [4, 5, 3], scale: 1.9, view: 2, hw: 7.6, armed: 1, rg: 1, gun: [0, -.1, -4.6], ammo: 1300, bombs: 6, bank: 1.27, vmax: 132, vs: 36, vr: 43, acc: 6.8, roll: 1.8 });
+  { id: 'zero', ww: 1, brand: '日本二戰戰鬥機', name: '零式戰鬥機', sub: '輕巧靈活纏鬥王', desc: '機身輕、翼面大，轉彎最靈活，低速也很穩。缺點是極速不高。', st: [3, 5, 3], scale: 2.05, view: 1.15, camD: 1.18, hw: 8, armed: 1, rg: 1, gun: [0, .25, -2.2], ammo: 900, bombs: 4, bank: 1.3, vmax: 98, vs: 28, vr: 33, acc: 5.2, roll: 1.85, low: .92, cowl: 0x20252b },
+  { id: 'p51', ww: 1, brand: '美國二戰戰鬥機', name: 'P-51 野馬', sub: '長程護航銀翼', desc: '流線機身配水滴形座艙罩，衝得快、視野好，六挺機槍火力集中。', st: [4, 4, 4], scale: 1.95, view: 1.2, camD: 1.22, hw: 8, armed: 1, rg: 1, gun: [0, -.4, -1.2], ammo: 1300, bombs: 6, bank: 1.25, vmax: 114, vs: 32, vr: 38, acc: 5.9, roll: 1.65, low: .8, cowl: 0x4a4f35 },
+  { id: 'f86', brand: '後掠翼噴射', name: 'F-86 軍刀機', sub: '韓戰空優名機', desc: '機鼻進氣、機翼後掠的第一代噴射戰鬥機。滾轉俐落，速度與靈活兼具。', st: [4, 5, 3], scale: 1.9, view: 1.38, camD: 1.4, hw: 7.6, armed: 1, rg: 1, gun: [0, -.1, -4.6], ammo: 1300, bombs: 6, bank: 1.27, vmax: 132, vs: 36, vr: 43, acc: 6.8, roll: 1.8 });
 
 const hinomaru = () => canvasTex(256, 256, g => { g.fillStyle = '#b5231f'; g.beginPath(); g.arc(128, 128, 125, 0, 7); g.fill(); });
 /* 二戰美軍星徽（白槓內沒有紅線） */
@@ -78,24 +78,53 @@ function buildP51(D, paint) {
 }
 
 /* ───── F-86：機鼻進氣口、35 度後掠翼、黃底黑邊識別帶 ───── */
+/* 拋光鋁皮：接縫順著翼樑、翼肋與機身隔框走，每片鋁皮深淺與亮度略有不同 */
+function sabreSkin(K) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .24, metalness: .93, envMapIntensity: 1.05 }); m.userData.skin = 1; K.root.userData.mats.push(m);
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'attribute vec3 aP,aN;varying vec3 vSP,vSN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP=aP;vSN=aN;');
+    s.fragmentShader = `varying vec3 vSP,vSN;float gSH;float sL(float d,float w){float a=fwidth(d)+1e-5;return (1.-smoothstep(w,w+a*1.3,abs(d)))*clamp(w*2.2/a,.0,1.);}float sR(float v,float st,float w){return sL((fract(v/st+.5)-.5)*st,w);}float sH(vec2 q){return fract(sin(dot(floor(q),vec2(127.1,311.7)))*43758.55);}\n` + s.fragmentShader.replace('#include <color_fragment>', `{vec3 P=vSP;float ax=abs(P.x),l=0.,rv=0.;vec2 cell;
+      if(ax>.84&&P.y<-.05){float c=3.15-.305*ax,u=(P.z+2.1-.62*ax)/c;l=max(max(sL((u-.17)*c,.006),sL((u-.46)*c,.005)),max(sL((u-.765)*c,.008),sR(ax-.3,.92,.005)));cell=vec2((ax-.3)/.92+.5,floor(u*3.4)+9.);rv=sR(ax,.09,.008)*max(sL((u-.44)*c,.011),sL((u-.19)*c,.011));}
+      else if(ax>.62&&P.z>2.9){l=max(sR(ax-.2,.62,.005),sL(P.z-3.75-.3*ax,.006));cell=vec2(ax*1.6,floor(P.z*1.2)+31.);}
+      else if(P.y>1.02&&ax<.2&&P.z>1.){l=max(sR(P.y-.1,.52,.005),sR(P.z-.62*P.y,.86,.005));cell=vec2(floor(P.y/.52+.31),floor((P.z-.62*P.y)/.86+.5)+50.);}
+      else{float a=atan(P.y-.0,ax),st=.86;l=max(sR(P.z+.2,st,.006),max(sL((a-.52)*.8,.005),max(sL((a+.42)*.8,.005),sL((a+1.12)*.8,.005))));cell=vec2(floor((P.z+.2)/st+.5),a<-1.12?1.:a<-.42?2.:a<.52?3.:4.);rv=sR(P.z,.075,.008)*max(sL((a-.49)*.8,.01),sL((a+.45)*.8,.01));}
+      float h=sH(cell+.5),h2=sH(cell+17.5);gSH=h2;vec3 c=mix(vec3(.285,.30,.315),vec3(.355,.368,.378),h);
+      float br=sin(P.y*260.+sin(P.z*3.)*2.)*.5+.5;c*=.97+.05*br;c*=1.-.62*l;c*=1.-.3*rv;
+      float ht=smoothstep(4.02,4.1,P.z)*step(ax,.6)*step(P.y,.9);c=mix(c,vec3(.33,.27,.22)*(.8+.4*h),ht*.85);c*=1.-.3*smoothstep(3.2,4.6,P.z)*smoothstep(.1,-.5,P.y)*step(ax,.7);
+      diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=.2+.1*gSH;');
+  }; m.customProgramCacheKey = () => 'sabre'; return m;
+}
 function buildF86(D, paint) {
   const CG = 6, K = jetKit(D, paint, CG), B = birdKit(K, CG), { M, Z, mat, mk, body, flat, fin, wing, surf, dec, dark, burnt } = K, GY = -1.92;
-  const sk = K.skin({ c1: 0x969b9f, c2: 0x82888d, belly: 0x8c9195, ro: .28 }); sk.metalness = .82; const bk = mat(0x1a1c1e, .6), yel = K.yel, us = usMark(), od = mat(0x3f4432, .8);
-  const st = [[.35, 0, .45, -.58, .34, 2.1], [.6, 0, .515, -.66, .42, 2.1], [1, 0, .56, -.72, .48, 2.1], [1.8, 0, .605, -.79, .54, 2.15], [3, 0, .63, -.84, .58, 2.2], [4.5, 0, .67, -.86, .64, 2.2], [6, 0, .68, -.82, .68, 2.2], [7.6, 0, .63, -.68, .7, 2.1], [9.2, 0, .52, -.42, .66, 2], [10.4, 0, .4, -.2, .58, 2]]; const fb = body(st, sk, false, false);
-  /* 進氣口：外唇、內壁與深色風道 */
-  K.lathe([[.4, .06], [.405, .01], [.425, -.03], [.45, -.02], [.462, .04]], K.metal, 0, -.12, Z(.36)); K.lathe([[.27, 1.3], [.33, .7], [.385, .2], [.402, .03]], mat(0x24272a, .6, .2, { side: 2 }), 0, -.12, Z(.36)); { const o = mk(new THREE.CircleGeometry(.29, 32), mat(0x050607, 1)); o.rotation.y = Math.PI; o.position.set(0, -.12, Z(1.6)); K.ball(0, .3, Z(.62), .2, .1, .36, dark); }
-  B.band(st, .9, 3.15, 56, 124, mat(0x5d6265, .42, .6)); [[6.3, bk, .09], [6.39, K.pm, .56], [6.95, bk, .09], [7.98, mat(0xa8261f, .5), .035]].forEach(([s, m, w]) => B.band(st, s, s + w, 0, 360, m)); const gm = mat(0x6a6e70, .4, .7); [[-14, 26], [154, 194]].forEach(([a, b]) => B.band(st, 1.5, 2.6, a, b, gm, .006));
-  [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) { const y = .16 - i * .19; K.rod(new V3(s * (.5 + i * .014), y, Z(1.75)), new V3(s * (.545 + i * .014), y, Z(2.35)), .034, dark); } });
-  K.lathe([[.4, -.25], [.39, .1], [.35, .3], [.33, .3], [.36, 0]], burnt, 0, .19, Z(10.42)); const fl = [K.flame(0, .19, 10.62, .32)];
-  const cs = [[3, 0, .3, .46, .66, 2], [3.4, 0, .42, .46, 1.12, 2.4], [3.8, 0, .46, .46, 1.3, 2.2], [4.5, 0, .45, .46, 1.31, 2.1], [5.3, 0, .36, .46, 1.12, 2], [6.1, 0, .18, .46, .78, 2]], c = body(cs, K.glass, true, true, 5, K.hoop); c.castShadow = false; c.renderOrder = 2; B.frames(cs, [3.36, 3.72], sk, .026); K.ball(0, .66, Z(4.25), .24, .32, .2, K.olive, K.hoop); K.ball(0, 1.04, Z(4.2), .15, .17, .18, K.white, K.hoop); K.ball(0, 1.02, Z(4.08), .115, .075, .09, dark, K.hoop); { const q = mk(new THREE.BoxGeometry(.44, .85, .12), dark, K.hoop); q.position.set(0, .78, Z(4.55)); }
-  /* 後掠翼 */
-  const W1 = [[0, 3.9, 3.15, -.56, .1], [.62, 4.3, 2.95, -.53, .1], [3, 5.9, 2.25, -.41, .1], [5.35, 7.5, 1.55, -.29, .09], [5.62, 7.75, 1.25, -.27, .08], [5.7, 8, .8, -.27, .07]], al = [], fp = [];
-  const q = a => { const i = W1.findIndex(w => w[0] > a), A = W1[i - 1], C = W1[i], t = (a - A[0]) / (C[0] - A[0]), v = A.map((u, k) => lerp(u, C[k], t)); return [a, v[1] - .012, v[2] * .78, v[3], v[4] * 1.04 / .78]; };
-  [1, -1].forEach(s => { wing(W1, sk, s); fp.push(surf(W1, .75, 2.9, s, sk, .8)); al.push(surf(W1, 3, 5.2, s, sk, .78)); [[3.9, 4, bk], [4, 4.6, K.pm], [4.6, 4.7, bk]].forEach(([a, b, m]) => wing([q(a), q(b)], m, s)); let d = s < 0 ? dec(us, 1.35, .7) : dec(K.text('USAF', 384, '#1b1e21', '900 118px'), 1.75, .58); d.rotation.set(-Math.PI / 2, 0, -s * .5); d.position.set(s * 2.75, -.265, Z(6.75)); d.rotation.order = 'XYZ'; const tg = (t, w, h, z) => { const v = B.at(st, z), a = Math.atan2(B.at(st, z - .4)[1] - B.at(st, z + .4)[1], .8); d = dec(t, w, h); d.rotation.y = s * (Math.PI / 2 - a); d.position.set(s * (v[1] + .02), (v[2] + v[3]) / 2 + .02, Z(z)); }; tg(us, 1.2, .62, 7.72); tg(K.text('FU-584', 448, '#1b1e21', '900 100px'), 1.35, .386, 9.05); });
-  fin([[8.1, .62], [9.05, 1.05], [10.32, 2.6], [10.45, 2.7], [10.95, 2.7], [10.6, .5]], .09, sk); const rud = new THREE.Group(); rud.position.set(0, 0, Z(10.66)); M.add(rud); flat([[.02, .62], [.36, .7], [.66, 2.32], [.27, 2.32]], .055, sk, rud).geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
-  const stab = [1, -1].map(s => { const G = new THREE.Group(); G.position.set(0, .68, Z(10)); G.rotation.z = s * .17; M.add(G); wing([[.1, 9.05, 1.25, 0, .09], [1.9, 10.3, .72, 0, .08], [2, 10.45, .45, 0, .08]], sk, s, G, 0, Z(10)); return G; });
-  K.nav(5.72, -.27, Z(8.2)); K.rod(new V3(5.35, -.29, Z(7.7)), new V3(5.35, -.29, Z(6.75)), .02, K.metal); const ta = mat(0x9a9fa3, .26, .8); [-1, 1].forEach(s => { K.tank(s * 3.25, -1.05, 6.8, .3, 3, ta); const p = mk(new THREE.BoxGeometry(.08, .42, 1), sk); p.position.set(s * 3.25, -.66, Z(6.95)); });
+  const sk = sabreSkin(K), bk = mat(0x17191b, .55), us = usMark(), steel = mat(0x8d9296, .26, .9);
+  /* 機身：機鼻收、中段飽滿、後段收成尾噴管 [s, 中心x, 半寬, 底, 頂, 方圓度] */
+  const st = [[.34, 0, .43, -.53, .31, 2.1], [.5, 0, .475, -.6, .38, 2.1], [.9, 0, .55, -.71, .47, 2.1], [1.7, 0, .635, -.83, .56, 2.12], [2.8, 0, .715, -.93, .645, 2.15], [4, 0, .785, -.985, .73, 2.15], [5.2, 0, .82, -.985, .81, 2.1], [6.4, 0, .81, -.91, .87, 2.1], [7.6, 0, .74, -.75, .89, 2.05], [8.8, 0, .62, -.51, .86, 2], [9.8, 0, .51, -.29, .79, 2], [10.6, 0, .425, -.13, .72, 2]];
+  /* 進氣口上唇往前突出 */
+  const shear = o => { const P = o.geometry.attributes.position, oy = o.position.y, oz = o.position.z; for (let i = 0; i < P.count; i++) { const y = P.getY(i) + oy, z = P.getZ(i) + oz; P.setZ(i, P.getZ(i) - .42 * (y + .11) * (1 - smooth(Z(.4), Z(2.3), z))); } o.geometry.computeVertexNormals(); return o; };
+  shear(body(st, sk, false, false, 8));
+  shear(K.lathe([[.385, .1], [.388, .02], [.402, -.035], [.424, -.045], [.44, -.02], [.447, .05]], steel, 0, -.11, Z(.36))); shear(K.lathe([[.24, 1.7], [.31, .9], [.365, .3], [.39, .05]], mat(0x2a2e31, .55, .3, { side: 2 }), 0, -.11, Z(.36))); { const o = mk(new THREE.CircleGeometry(.26, 32), mat(0x040506, 1)); o.rotation.y = Math.PI; o.position.set(0, -.11, Z(2)); }
+  shear(B.band(st, .41, .86, 38, 142, mat(0x3a3f42, .5, .1), .012)); B.band(st, 1.02, 2.86, 60, 120, mat(0x2b3029, .85), .022);
+  /* 黃底黑邊識別帶 */
+  [[6.5, bk, .1], [6.6, K.pm, .62], [7.22, bk, .1]].forEach(([s, m, w]) => B.band(st, s, s + w, 0, 360, m));
+  /* 機槍口：左右各三挺 */
+  [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) { const y = .17 - i * .2, v = B.at(st, 1.75), h = (v[3] - v[2]) / 2, x = v[1] * Math.sqrt(Math.max(0, 1 - ((y - (v[2] + v[3]) / 2) / h) ** 2)), q = K.ball(s * (x - .012), y, Z(1.78), .03, .05, .34, bk); q.rotation.y = -s * .085; K.rod(new V3(s * (x - .02), y, Z(1.62)), new V3(s * (x + .004), y, Z(1.95)), .022, steel); } });
+  const ex = K.lathe([[.395, -.3], [.4, .06], [.37, .26], [.345, .26], [.37, -.1], [.33, -.5]], burnt, 0, .295, Z(10.62)); ex.material.side = 2; const fl = [K.flame(0, .295, 10.8, .33)];
+  /* 水滴座艙罩 */
+  const cs = [[2.92, 0, .2, .5, .68, 2], [3.3, 0, .42, .5, 1.1, 2.3], [3.72, 0, .5, .5, 1.4, 2.15], [4.35, 0, .51, .5, 1.5, 2.05], [5.05, 0, .46, .5, 1.42, 2], [5.8, 0, .33, .5, 1.2, 2], [6.5, 0, .16, .5, .93, 2]], c = body(cs, K.glass, true, true, 7, K.hoop); c.castShadow = false; c.renderOrder = 2; B.frames(cs, [3.28, 3.7], steel, .028); B.frames(cs, [5.62], steel, .018);
+  { const t = B.band(cs, 5.64, 6.48, 0, 180, sk, .004); K.hoop.add(t); }
+  { const k = K.hoop, y = .16; K.ball(0, .7 + y, Z(4.2), .25, .33, .2, K.olive, k); K.ball(0, 1.08 + y * .6, Z(4.15), .155, .175, .18, K.white, k); K.ball(0, 1.05 + y * .6, Z(4.03), .12, .078, .09, dark, k); const q = mk(new THREE.BoxGeometry(.46, .8, .12), mat(0x2f3330, .8), k); q.position.set(0, .86, Z(4.52)); q.rotation.x = .12; const h = mk(new THREE.BoxGeometry(.26, .2, .1), mat(0x7a2a20, .7), k); h.position.set(0, 1.2, Z(4.5)); const g = mk(new THREE.BoxGeometry(.7, .1, .5), dark, k); g.position.set(0, .82, Z(3.55)); K.ball(0, .93, Z(3.5), .1, .07, .12, dark, k); }
+  /* 三十五度後掠翼，略帶上反角 */
+  const W1 = [[0, 3.9, 3.15, -.6, .1], [.62, 4.28, 2.96, -.565, .1], [1.2, 4.64, 2.78, -.53, .1], [3, 5.76, 2.23, -.42, .1], [5.2, 7.12, 1.56, -.285, .09], [5.5, 7.33, 1.4, -.268, .085], [5.68, 7.55, 1.1, -.258, .075], [5.74, 7.8, .7, -.255, .06]], al = [], fp = [];
+  const q = a => { const i = W1.findIndex(w => w[0] > a), A = W1[i - 1], C = W1[i], t = (a - A[0]) / (C[0] - A[0]), v = A.map((u, k) => lerp(u, C[k], t)); return [a, v[1] - .01, v[2] * .765, v[3], v[4] * 1.035 / .765]; };
+  [1, -1].forEach(s => { wing(W1, sk, s); fp.push(surf(W1, .86, 2.96, s, sk, .77)); al.push(surf(W1, 2.98, 5.1, s, sk, .77)); [[4.02, 4.13, bk], [4.13, 4.85, K.pm], [4.85, 4.96, bk]].forEach(([a, b, m]) => wing([q(a), q(b)], m, s));
+    /* 翼根整流 */ const f = K.ball(s * .72, -.55, Z(5.55), .3, .16, 1.75, sk); f.rotation.y = -s * .06;
+    let d = s < 0 ? dec(us, 1.5, .78) : dec(K.text('USAF', 384, '#1b1e21', '900 118px'), 1.9, .63); d.rotation.set(-Math.PI / 2, 0, -s * .56); d.position.set(s * 2.75, -.26, Z(6.62)); d.rotation.order = 'XYZ';
+    const tg = (t, w, h, z, dy = 0) => { const N = 14, v0 = B.at(st, z), y0 = (v0[2] + v0[3]) / 2 + dy, g = new THREE.PlaneGeometry(w, h, N, 6), P = g.attributes.position, o = dec(t, w, h); for (let i = 0; i < P.count; i++) { const zz = z - s * P.getX(i), v = B.at(st, zz), cy = (v[2] + v[3]) / 2, hh = (v[3] - v[2]) / 2, y = y0 + P.getY(i); P.setXYZ(i, s * ((v[1] + .01) * Math.sqrt(Math.max(.02, 1 - ((y - cy) / hh) ** 2))), y, Z(zz)); } g.computeVertexNormals(); o.geometry.dispose(); o.geometry = g; }; tg(us, 1.35, .7, 8.02, .06); tg(K.text('FU-584', 448, '#1b1e21', '900 100px'), 1.3, .37, 9.42, .06); });
+  /* 垂直尾翼：真正的翼型剖面，前緣連著背鰭 */
+  const FG = new THREE.Group(); FG.rotation.z = Math.PI / 2; M.add(FG); const FS = [[.55, 8.5, 2.35, 0, .085], [1.05, 8.86, 2.12, 0, .085], [2.75, 10.02, 1.3, 0, .085], [3.0, 10.22, 1.12, 0, .08], [3.1, 10.42, .85, 0, .06]]; wing(FS, sk, 1, FG); fin([[7.1, .8], [8.55, 1.13], [9.1, 1.42], [9.2, .7]], .05, sk); const rud = surf(FS, 1.02, 2.72, 1, sk, .74, FG); [[2.1, 2.17, bk], [2.17, 2.5, K.pm], [2.5, 2.57, bk]].forEach(([a, b, m]) => { const e = t => { const i = FS.findIndex(w => w[0] > t), A = FS[i - 1], C = FS[i], u = (t - A[0]) / (C[0] - A[0]), v = A.map((x, k) => lerp(x, C[k], u)); return [t, v[1] - .008, v[2] * .735, 0, v[4] * 1.06 / .735]; }; wing([e(a), e(b)], m, 1, FG); });
+  const stab = [1, -1].map(s => { const G = new THREE.Group(); G.position.set(0, .56, Z(10)); G.rotation.z = s * .17; M.add(G); wing([[.1, 9.0, 1.5, 0, .09], [2.02, 10.28, .82, 0, .08], [2.16, 10.42, .62, 0, .07], [2.2, 10.56, .4, 0, .06]], sk, s, G, 0, Z(10)); return G; });
+  K.rod(new V3(5.4, -.27, Z(7.6)), new V3(5.4, -.27, Z(6.45)), .022, steel, M, .012); const ta = mat(0xb4babd, .2, .92); [-1, 1].forEach(s => { K.tank(s * 3.25, -1.08, 6.7, .31, 3.3, ta); const p = mk(new THREE.BoxGeometry(.07, .44, 1.1), sk); p.position.set(s * 3.25, -.67, Z(6.85)); });
   const racks = B.racks([1.7, 2.1, 2.5].flatMap(x => [[x, -.84, 5.6 + x * .5], [-x, -.84, 5.6 + x * .5]]), sk), bombs = B.bombs([[1.3, -.95, 6.2], [-1.3, -.95, 6.2], [4.1, -.62, 7.6], [-4.1, -.62, 7.6], [4.5, -.6, 7.9], [-4.5, -.6, 7.9]]);
-  const lg = K.gearSet(GY, [-.7, 2.6], [1.3, -.5, 6.7], .38);
-  return birdPaint(K.done({ GY, ck: K.cockpit(1.08, 4.1), racks, bombs, lg, fl, ab: 0, bea: [0, 1.0, Z(7.2)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((w, i) => w.rotation.x = (i ? -ix : ix) * .35); fp.forEach(w => w.rotation.x = lerp(w.rotation.x, flap * .36 + br * .2, Math.min(1, dt * 2))); stab.forEach(w => w.rotation.x = -iy * .24); rud.rotation.y = ix * .18; }), K.pm, 0xf2b51d, paint);
+  const lg = K.gearSet(GY, [-.8, 2.2], [1.3, -.5, 6.7], .38);
+  return birdPaint(K.done({ GY, ck: K.cockpit(1.22, 4.05), racks, bombs, lg, fl, ab: 0, bea: [0, -1, Z(5.6)] }, (dt, rpm, ix, iy, flap, t, br) => { al.forEach((w, i) => w.rotation.x = (i ? -ix : ix) * .35); fp.forEach(w => w.rotation.x = lerp(w.rotation.x, flap * .36 + br * .2, Math.min(1, dt * 2))); stab.forEach(w => w.rotation.x = -iy * .24); rud.rotation.x = ix * .3; }), K.pm, 0xf2b51d, paint);
 }
