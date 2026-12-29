@@ -58,7 +58,10 @@ function fireStep(dt) {
   if (mode !== 'fly') return; const f = W.f, D = P.userData.D, wl = f.water(S.z), T = fireStep.T ||= new V3, V = fireStep.V ||= new V3;
   const hit = !S.ground && !run.dead && !run.practice ? dropFall() : null; FI.aim = hit; FI.hot = !!hit && FI.list.some(q => q.hp > 0 && Math.hypot(q.x - hit.x, q.z - hit.z) < q.r + 15);
   /* 舀水：機輪收起、貼近湖面、速度夠快 */
-  const near = f.wet(S.x, S.z) && S.y - U2() - wl < 4 && S.gpos < .05 && S.V > D.vs * .9 && !run.dead && !run.practice; if (near && FI.tank < 100) { if (!FI.sc) { if (FI.tank < 1) FI.red = 0; else FI.red = Math.min(FI.red, .5); } FI.sc = true; const a = Math.min(100 - FI.tank, dt * 25); FI.tank += a; FI.scooped += a; S.V -= dt * (S.ground ? 2.6 : 1.2); if (FI.tank >= 100) { FI.red = 0; FI.full = 3; $('say').style.opacity = 0; tone([523, 784, 1046, 1568], .14, .3); } } else FI.sc = false;
+  const wet = f.wet(S.x, S.z), up = S.y - U2() - wl, live = !run.dead && !run.practice; if (live && wet && up < 45 && S.gear) { setGear(0); if (!S.gear) say('機輪自動收起', '準備舀水', 1.6); }
+  /* 舀滿或快到岸邊時輔助爬升；玩家推桿或拉桿就交還操控 */
+  { const q = S.V * (FI.tank < 100 ? 2.5 : 4), ahead = f.wet(S.x - Math.sin(S.yaw) * q, S.z - Math.cos(S.yaw) * q), low = live && !auto && wet && up < SCOOP + 2; FI.shore = low && !ahead; if (low && (FI.full > 0 || FI.shore) && S.el > -.05) FI.lift = 1; if (FI.lift) { if (auto || S.el < -.05 || !live) FI.lift = 0; else if (S.y - U2() - f.ground(S.x, S.z) > 45) { FI.lift = 0; S.trim = Math.min(S.trim, .02); } else { S.thr = Math.min(1, S.thr + dt * 1.5); S.trim = Math.max(S.trim, .13); } } }
+  const near = (wet || FI.sc && f.wet(S.x + 25, S.z) | f.wet(S.x - 25, S.z)) && up < SCOOP && S.V > D.vs * .5 && live; if (near && FI.tank < 100) { if (!FI.sc) { if (FI.tank < 1) FI.red = 0; else FI.red = Math.min(FI.red, .5); } FI.sc = true; const a = Math.min(100 - FI.tank, dt * 45); FI.tank += a; FI.scooped += a; S.V -= dt * (S.ground ? 1.6 : .5); if (FI.tank >= 100) { FI.red = 0; FI.full = 3; $('say').style.opacity = 0; tone([523, 784, 1046, 1568], .14, .3); } } else FI.sc = false;
   FI.full = Math.max(0, (FI.full || 0) - dt); if (FI.sc && !FI.ws) { tone([880, 660, 880], .09, .28); if (navigator.vibrate && LITE) try { navigator.vibrate([80, 40, 80]); } catch (e) { } } FI.ws = FI.sc;
   if (FI.sc && time % .5 < dt) tone([300 + FI.tank * 5], .06, .06);
   /* 水倉門 */
@@ -69,17 +72,27 @@ function fireStep(dt) {
   /* 沒撲滅的火會慢慢復燃 */
   FI.list.forEach(F => { if (F.hp > 0 && F.hp < 100) { if (F.w > 0) F.w -= dt; else F.hp = Math.min(100, F.hp + dt * 1.6); } });
 }
-const U2 = () => .74;
+const U2 = () => .74, SCOOP = 12; /* 離水 12 公尺內都能舀水 */
+/* 湖面氣墊：越接近水面，下沉率上限越小，不會重摔 */
+const cushion = vy => { if (!W.f.wet(S.x, S.z)) return vy; const up = Math.max(0, S.y - U2() - W.f.water(S.z)); return up < 25 ? Math.max(vy, -.5 - up * .4) : vy; };
 function fireFinish(tot, nb, k, mm, row, land, low) {
   const n = FI.list.length, o = FI.list.filter(q => q.hp <= 0).length, r = o / n; if (r === 1) tone([1046, 1318, 1568], .12, 1);
   open(`<h2>${r === 1 ? '五處火場，全部撲滅' : `返航落地，撲滅 ${o} 個火點`}</h2><div class="res"><div class="rank">${r >= .95 ? 'S' : r >= .7 ? 'A' : r >= .4 ? 'B' : 'C'}</div><div class="two">${row('總分' + (nb ? '（新紀錄）' : `（最佳 ${save.best[k]}）`), tot)}${row('航程時間', mm)}${row('撲滅火點', o + '／' + n)}${row('投下水量', Math.round(FI.used * 61) + ' 公升')}${row('湖面舀水', Math.round(FI.scooped * 61) + ' 公升')}${row('貼谷低飛加分', low)}${row('落地（下沉率 ' + S.touch.toFixed(1) + ' m/s）', land)}${run.wb ? row(run.wb > 0 ? '逆風降落' : '順風降落', (run.wb > 0 ? '+' : '') + run.wb) : ''}${run.crashes ? row('重新來過 ' + run.crashes + ' 次', -80 * run.crashes) : ''}</div></div><div class="row"><button class="btn go" data-a="again">再飛一趟</button><button class="btn" data-a="menu">回到機場</button></div>`);
 }
 /* 畫面上方的大型警示框：[主文, 副文, 底色, 亮色, 閃爍]，pr 為進度條 */
+/* 警示框避開飛機：直式手機放在搖桿下方的空白處，直式平板放在按鍵上方，橫式手機放在底部中央，電腦放在目標名稱下方 */
+function signY(bh) {
+  const w = innerWidth, h = innerHeight, q = signY; if (!(q.t > time && q.w === w && q.h === h && q.b === bh)) {
+    const r = id => { const e = $(id), c = e && !e.hidden && e.getBoundingClientRect(); return c && c.height ? c : null; }, touch = document.body.classList.contains('touch'); q.t = time + .5; q.w = w; q.h = h; q.b = bh;
+    if (w < h && touch) { const L = r('stickL'), R = r('stick'), lo = Math.max(L ? L.bottom : 0, R ? R.bottom : 0) + 10, sp = r('spd'), hi = Math.min(sp ? sp.top + sp.height * .2 : h, ...['att', 'alt'].map(i => (r(i) || { top: h }).top)) - 3; q.y = w < 600 ? hi - lo >= bh ? lo + (hi - lo - bh) / 2 : r('cMenu').bottom + 8 : Math.min(...['aGear', 'aGun', 'aMsl'].map(i => (r(i) || { top: h }).top), (L ? L.top : h) - 24) - 14 - bh; }
+    else q.y = h < 480 ? h - bh - 8 : r('tgt').bottom + 12;
+  } return q.y;
+}
 function bigSign(big, pr = -1) {
     const g = aimG, w = innerWidth, h = innerHeight; g.textAlign = 'center';
-    const [t1, t2, bg, ac, fl] = big, on = !fl || time % .5 < .32, fs = clamp(Math.min(w * .075, h * .072), 24, 48), sf = fs * .5, P = fs * .55; g.shadowBlur = 0; g.font = `900 ${fs}px "Noto Sans TC",sans-serif`; const bw = Math.min(w - 16, g.measureText(t1).width + P * 2.4), bh = fs * 2.5, X = w / 2 - bw / 2, Y = h < 480 ? 110 : w < h ? 166 : 128;
+    const [t1, t2, bg, ac, fl] = big, on = !fl || time % .5 < .32, fs = clamp(Math.min(w * .058, h * .05), 19, 36), sf = Math.max(13, fs * .5), P = fs * .55; g.shadowBlur = 0; g.font = `900 ${fs}px "Noto Sans TC",sans-serif`; let tw = g.measureText(t1).width; g.font = `700 ${sf}px "Noto Sans TC",sans-serif`; tw = Math.max(tw, g.measureText(t2).width); g.font = `900 ${fs}px "Noto Sans TC",sans-serif`; const bw = Math.min(w - 16, tw + P * 2), bh = fs * 1.35 + sf * 1.75, X = w / 2 - bw / 2, Y = signY(bh + 8);
     if (fl) { const e = Math.min(w, h) * .13, k = on ? .62 : .28, ed = (x0, y0, x1, y1, x, y, ww, hh) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, ac); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.globalAlpha = k; g.fillRect(x, y, ww, hh); }; ed(0, 0, e, 0, 0, 0, e, h); ed(w, 0, w - e, 0, w - e, 0, e, h); ed(0, h, 0, h - e, 0, h - e, w, e); g.globalAlpha = 1; }
-    g.globalAlpha = .93; g.fillStyle = bg; g.fillRect(X, Y, bw, bh); g.globalAlpha = 1; g.lineWidth = on ? 5 : 2; g.strokeStyle = ac; g.strokeRect(X, Y, bw, bh); g.fillStyle = '#fff'; g.fillText(t1, w / 2, Y + fs * 1.12); g.font = `700 ${sf}px "Noto Sans TC",sans-serif`; g.fillStyle = ac; g.fillText(t2, w / 2, Y + fs * 1.88); if (pr >= 0) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(X, Y + bh, bw, 12); g.fillStyle = '#5fe0ff'; g.fillRect(X, Y + bh, bw * clamp(pr, 0, 1), 12); }
+    g.globalAlpha = .9; g.fillStyle = bg; g.fillRect(X, Y, bw, bh); g.globalAlpha = 1; g.lineWidth = on ? 5 : 2; g.strokeStyle = ac; g.strokeRect(X, Y, bw, bh); g.fillStyle = '#fff'; g.fillText(t1, w / 2, Y + fs * 1.12); g.font = `700 ${sf}px "Noto Sans TC",sans-serif`; g.fillStyle = ac; g.fillText(t2, w / 2, Y + fs * 1.25 + sf * 1.05); if (pr >= 0) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(X, Y + bh, bw, 8); g.fillStyle = '#5fe0ff'; g.fillRect(X, Y + bh, bw * clamp(pr, 0, 1), 8); }
 }
 /* 瞄準畫面：落點圈、火點、湖面指示 */
 function drawFire() {
@@ -91,7 +104,7 @@ function drawFire() {
   /* 舀水湖：遠處標方向，貼近湖面換成大型警示 */
   const f = W.f, up = S.y - U2() - f.water(S.z), over = f.wet(S.x, S.z); let lz = null; for (let i = 0; i < 4; i++) { const z = FZ(i) - 830, d = S.z - z; if (d > -420 && d < 1300) { lz = z; break; } }
   if (lz == null) { g.shadowBlur = 0; return; } const left = S.z - (lz - 285), low = over && up < 26;
-  let big = null; if (FI.full > 0 && up < 30) big = ['水倉已滿　拉起！', '抬頭爬升，飛往下一個火場', '#1f8a4c', '#b9ffd2', 1]; else if (low && up < 14 && left < 150) big = ['湖尾快到了　拉起！', `剩下 ${Math.max(0, Math.round(left))} 公尺`, '#c9302c', '#ffd9d3', 1]; else if (FI.sc) big = ['水倉觸水　舀水中', `${Math.round(FI.tank)}%　保持高度與油門`, '#0f6f9c', '#8fe9ff', 1]; else if (low && FI.tank < 100) big = S.gpos > .05 ? ['機輪未收　不能舀水', '先收起機輪', '#c9302c', '#ffd9d3', 1] : ['準備舀水　再低一點', `距水面 ${Math.max(0, Math.round(up))} 公尺`, '#9a5a08', '#ffd694', 0];
+  let big = null; if (FI.full > 0 && up < 30) big = ['水倉已滿　拉起！', '飛機會幫忙抬頭，飛往下一個火場', '#1f8a4c', '#b9ffd2', 1]; else if (FI.shore) big = ['前面是岸邊　拉起！', '飛機會幫忙抬頭', '#c9302c', '#ffd9d3', 1]; else if (FI.sc) big = ['舀水中', `${Math.round(FI.tank)}%　保持高度與油門`, '#0f6f9c', '#8fe9ff', 1]; else if (low && FI.tank < 100) big = ['準備舀水　再低一點', `距水面 ${Math.max(0, Math.round(up))} 公尺，${SCOOP} 公尺內就能舀`, '#9a5a08', '#ffd694', 0];
   if (big) {
     bigSign(big, FI.sc ? FI.tank / 100 : -1);
   } else if (FI.tank < 60 && left > 0) { const q = pj(f.rc(lz), f.water(lz), Math.min(lz + 230, S.z - 60)); if (q) { const d = S.z - lz - 230, tx = over || d < 0 ? '下降到湖面舀水' : `舀水區　${Math.round(d)} m`; g.font = '700 18px "Noto Sans TC",sans-serif'; const tw = g.measureText(tx).width + 26, X = clamp(q[0], tw / 2 + 6, w - tw / 2 - 6), Y = clamp(q[1] - 34, 170, h * .6); g.shadowBlur = 0; g.fillStyle = 'rgba(15,95,130,.92)'; g.fillRect(X - tw / 2, Y - 21, tw, 31); g.fillStyle = '#fff'; g.fillText(tx, X, Y + 1); } }

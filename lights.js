@@ -52,7 +52,23 @@ function nightLights(W) {
   });
 }
 /* 落地燈跟著機頭走 */
+/* ───── 航行燈：所有飛機左翼紅、右翼綠、機尾白；每秒閃一次，跟著翼尖移動（可變後掠翼也適用） ───── */
+const GLOW_T = canvasTex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.96)'); r.addColorStop(.42, 'rgba(255,255,255,.42)'); r.addColorStop(.68, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const NAVC = [[0xff0a04, 0xff0600], [0x00f030, 0x00ff22], [0xffffff, 0xfff4dc]], NAVG = new THREE.SphereGeometry(1, 14, 10);
+function navLamp(k, r) { const G = new THREE.Group(), b = new THREE.Mesh(NAVG, new THREE.MeshBasicMaterial({ color: NAVC[k][0], toneMapped: false })), c = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_T, color: NAVC[k][1], transparent: true, depthWrite: false, toneMapped: false, fog: false })), h = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_T, color: NAVC[k][1], transparent: true, depthWrite: false, toneMapped: false, fog: false })); b.scale.set(r, r * .8, r * 1.7); h.renderOrder = c.renderOrder = 5; const w = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_T, color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, fog: false })); w.renderOrder = 6; G.add(b, c, h, w); G.userData = { c, h, r, w }; return G; }
+/* 高亮度：白熱燈芯＋飽和色光暈＋大範圍柔光；近看貼合燈具，遠看保持醒目 */
+/* 閃光：每秒一次，紅綠同閃、白燈錯開；熄滅時留一點餘光。系統設定減少動態時改為恆亮 */
+const navBlink = k => { if (CALM) return 1; const u = (time + (k === 2 ? .5 : 0)) % 1; return .1 + .9 * smooth(0, .04, u) * (1 - smooth(.3, .46, u)); };
+function navGlow(G, d, n, k = 0) { const f = navBlink(k), sz = .45 + .55 * f; const { c, h, r, w } = G.userData, tl = r < .09 ? .55 : 1, z = Math.max(r * 6.5, d * .025) * tl; w.scale.setScalar(z * .34 * sz); w.material.opacity = f; c.material.opacity = f; c.scale.setScalar(z * sz); h.scale.setScalar(z * (2.1 + n * .7) * sz); h.material.opacity = (.72 + .28 * n) * tl * f; }
+function navLights(P) {
+  P.updateMatrixWorld(true); const inv = P.matrixWorld.clone().invert(), v = new V3(), best = [[1e9], [1e9], [1e9]]; P.traverse(o => { if (!o.isMesh || o.material.transparent) return; for (let q = o; q; q = q.parent) if (q === P.userData.cock) return; const a = o.geometry.attributes.position; if (!a) return; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); [v.x, -v.x, -v.z].forEach((s, k) => { if (k === 2 && Math.abs(v.x) > .7) return; if (s < best[k][0] - 1e-4) best[k] = [s, o, i]; }); } });
+  P.userData.nav = best.map(([, o, i], k) => { const G = navLamp(k, k === 2 ? .075 : .12); P.add(G); return { G, o, p: new V3().fromBufferAttribute(o.geometry.attributes.position, i), k }; });
+}
+function navStep() {
+  const L = P && P.userData.nav; if (!L) return; const v = navStep.v ||= new V3(), n = SKIES[save.sky].ni || 0, q = navStep.m ||= new THREE.Matrix4(); q.copy(P.matrixWorld).invert(); L.forEach(l => { v.copy(l.p).applyMatrix4(l.o.matrixWorld); const d = v.distanceTo(cam.position); v.applyMatrix4(q); v.x += [-.06, .06, 0][l.k]; v.z += l.k === 2 ? .05 : 0; l.G.position.copy(v); navGlow(l.G, d, Math.max(n, W.R.storm ? .5 : 0), l.k); });
+}
 function lampStep() {
+  navStep();
   const on = NL.on(), fly = mode === 'fly' && P && !run.dead, h = fly ? S.y - Math.max(W.f.ground(S.x, S.z), -1e3) : 999; planeLamp.intensity = on && h < 190 ? 2.4 * on * (1 - smooth(120, 190, h)) : 0; if (!planeLamp.intensity) return;
   const v = lampStep.v || (lampStep.v = new V3); planeLamp.position.copy(P.position).add(v.set(0, .6, -5).applyQuaternion(P.quaternion)); planeLamp.target.position.copy(P.position).add(v.set(0, -17, -120).applyQuaternion(P.quaternion)); planeLamp.target.updateMatrixWorld();
 }

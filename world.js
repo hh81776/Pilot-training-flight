@@ -212,7 +212,7 @@ function buildWorld0(R) {
   if (R.coast) return buildCoast(R);
   if (R.isle) return buildIsle(R);
   if (R.north) return buildNorth(R);
-  if (R.tour) return R.id === 'ist' ? buildIST(R) : buildSF(R);
+  if (R.tour) return R.storm ? buildTyphoon(R) : R.id === 'ist' ? buildIST(R) : buildSF(R);
   if (R.hyd) return buildBay(R);
   const f = makeField(R), g = new THREE.Group(), W = { f, g, R, tick: [], buckets: [] }, rand = rng(R.L + R.fw);
   const add = (geo, mat, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
