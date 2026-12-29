@@ -187,7 +187,7 @@ function airfields(W, add) {
     const L2 = zs - ze, CH = L2 > 1000 ? 4096 : 2048, k = CH / L2 / 3.37, tex = canvasTex(256, CH, (c, w, h) => { const r = rng(9); c.fillStyle = '#55565a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${r() < .5 ? '20,20,22' : '150,148,140'},${r() * .16})`; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 12); } c.fillStyle = 'rgba(20,20,20,.2)'; c.fillRect(84, 0, 26, h); c.fillRect(146, 0, 26, h); c.fillStyle = '#ece7da'; c.fillRect(8, 0, 5, h); c.fillRect(243, 0, 5, h); for (let y = 190 * k; y < h - 190 * k; y += 74 * k) c.fillRect(125, y, 6, 40 * k); if (L2 > 1000) [y0 => y0, y0 => h - y0 - 60 * k].forEach(q => { [[330, 34], [560, 22], [790, 14]].forEach(([a, b]) => { c.fillRect(62 - b / 2, q(a * k), b, 60 * k); c.fillRect(194 - b / 2, q(a * k), b, 60 * k); }); }); for (let i = 0; i < 8; i++) { const x = 24 + i * 28; c.fillRect(x, 16 * k, 13, 60 * k); c.fillRect(x, h - 76 * k, 13, 60 * k); } c.font = '700 64px sans-serif'; c.textAlign = 'center'; c.save(); c.translate(128, h - 104 * k); c.scale(1, .8 * k); c.fillText(num1, 0, 0); c.restore(); c.save(); c.translate(128, 104 * k); c.rotate(Math.PI); c.scale(1, .8 * k); c.fillText(num2, 0, 0); c.restore(); });
     const p = new THREE.PlaneGeometry(wd, L2); p.rotateX(-Math.PI / 2); const m = new THREE.Mesh(p, new THREE.MeshStandardMaterial({ map: tex, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.position.set(cx, y + .12, (zs + ze) / 2); m.receiveShadow = true; g.add(m);
     const b = new Bag(); for (let z = zs; z >= ze; z -= 40)[-wd / 2 - 1.4, wd / 2 + 1.4].forEach(o => { b.cyl(.09, .09, .5, 0xe8e2d2, cx + o, y + .3, z, 0, 0, 6); b.cyl(.2, .2, .22, z > ze + 80 ? 0xffd48a : 0xff5a3c, cx + o, y + .6, z, 0, 0, 8); }); add(b.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: 0x3a2a12 }));
-  }; const [N1, N2] = R.nums || ['34', '16']; if (!R.tour) strip(0, f.P, 575, -32, N1, N2); strip(f.endX, f.E, -R.L + 345, -R.L - 1420, N1, N2, 34);
+  }; const [N1, N2] = R.nums || ['34', '16']; if (!R.tour) strip(0, f.P, 575, -32, N1, N2); strip(f.endX, f.E, -R.L + 345, -R.L - (R.re || 1420), N1, N2, 34);
   /* 機場建築 */
   const field = (cx, y, z, s) => {
     const b = new Bag(), X = o => cx + s * o; b.box(34, .16, 70, 0x77756e, X(29.5), y + .07, z);
@@ -197,7 +197,7 @@ function airfields(W, add) {
     [[41, 14], [42, 14.6], [41.4, 15.4]].forEach(([a, c]) => b.cyl(.42, .42, 1.2, 0xb8432c, X(a), y + .75, z + c)); b.box(2, 1.1, 1.3, 0xc79a55, X(41), y + .65, z + 18); b.box(1.2, .9, 1.2, 0xe0cda4, X(42.6), y + .55, z + 18.4);
     b.cyl(.1, .13, 7, 0xeeeeee, X(20), y + 3.5, z - 42); add(b.geo(), MAT_V);
     const sg = new THREE.CylinderGeometry(.55, .26, 3.4, 10, 5, true); sg.rotateZ(Math.PI / 2); sg.translate(1.9, 0, 0); const sk = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xf0762b, side: 2, roughness: .8 })); sk.position.set(X(20), y + 6.7, z - 42); g.add(sk); W.tick.push((dt, t) => { sk.rotation.y = LD.yaw(s > 0); sk.rotation.z = LD.droop(s > 0); });
-  }; if (!R.tour) R.isle ? hengchunField(W, add) : field(0, f.P, 440, -1); field(f.endX, f.E, -R.L - 80, 1);
+  }; if (!R.tour) R.isle ? hengchunField(W, add) : field(0, f.P, 440, -1); if (!R.mtn) field(f.endX, f.E, -R.L - 80, 1);
 }
 const ringG = new THREE.TorusGeometry(24, 1.25, 10, 72), ringG2 = new THREE.TorusGeometry(27.500, .4, 6, 72);
 function gate(W, i) {
@@ -206,13 +206,13 @@ function gate(W, i) {
 }
 
 /* ───── 建立世界 ───── */
-function buildWorld(R) { const W = buildWorld0(R); windsocks(W); nightLights(W); return W; }
+function buildWorld(R) { const W = buildWorld0(R); W.g && growWoods(R, W); windsocks(W); nightLights(W); return W; }
 function buildWorld0(R) {
   if (R.city) return buildCity(R);
   if (R.coast) return buildCoast(R);
   if (R.isle) return buildIsle(R);
   if (R.north) return buildNorth(R);
-  if (R.tour) return R.storm ? buildTyphoon(R) : R.id === 'nec' ? buildNEC(R) : R.id === 'fuji' ? buildFuji(R) : R.id === 'ist' ? buildIST(R) : buildSF(R);
+  if (R.tour) return R.storm ? buildTyphoon(R) : R.mtn ? buildNepal(R) : R.id === 'nec' ? buildNEC(R) : R.id === 'fuji' ? buildFuji(R) : R.id === 'ist' ? buildIST(R) : buildSF(R);
   if (R.hyd) return buildBay(R);
   const f = makeField(R), g = new THREE.Group(), W = { f, g, R, tick: [], buckets: [] }, rand = rng(R.L + R.fw);
   const add = (geo, mat, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
@@ -303,7 +303,9 @@ function buildWorld0(R) {
   const tint = lush ? [[0x3b6038, 0x24482a], [0x86ab36, 0x3d6b22], [0x7da33a, 0x37601f]] : [[0x3b5a35, 0x24432c], [0x76853f, 0x43602c], [0x8b8a4a, 0x5f6b3a]], CC = new THREE.Color;
   const inst = (geo, mat, l, c1, c2, pose) => { const im = new THREE.InstancedMesh(geo.clone(), mat, l.length), mn = new V3(1e9, 1e9, 1e9), mx = new V3(-1e9, -1e9, -1e9); l.forEach((q, i) => { pose(q); mn.min(T); mx.max(T); im.setMatrixAt(i, M.compose(T, Q, S)); im.setColorAt(i, CC.copy(c1).lerp(c2, rand())); }); im.geometry.boundingSphere = new THREE.Box3(mn, mx).getBoundingSphere(new THREE.Sphere); im.geometry.boundingSphere.radius += 20; g.add(im); return im; };
   const LODN = LITE ? 260 : 430;
-  bk.forEach((b, bi) => b.slice(0, 3).forEach((l, k) => { if (!l.length) return; const z = 1300 - (bi + .5) * span, im = inst([GEO_PINE, GEO_LEAF, GEO_BUSH][k], MAT_TREE, l, col(tint[k][0]), col(tint[k][1]), ([x, y, zz, s]) => { E.set((rand() - .5) * .08, rand() * 6.28, (rand() - .5) * .08); Q.setFromEuler(E); S.set(s, s * (.85 + rand() * .4), s); T.set(x, y - .3, zz); }); im.castShadow = !LITE; W.buckets.push({ im, z, from: 0, far: LODN });
+  { const gs = [GEO_PINE, GEO_LEAF, GEO_BUSH]; bk.forEach(b => b.slice(0, 3).forEach((l, k) => woodTake(W, gs[k], l))); (W.houses || []).forEach(h => h && h[0] !== undefined && woodTake(W, GEO_HOUSE[0], [[h[0], 0, h[2] ?? h[1], 1]]));
+    if (lush) W.treeOK = (x, z, y, sl) => { const u = Math.abs(x - f.cx(z)); return !(z < -100 && Math.abs(x - f.rc(z)) - f.rw(z) < 13 || u - f.fw(z) - R.ww * .75 > R.alpAt + 130 || sl > 1.7 || sl > 1.05 && noise(x / 26, y / 20 + z / 26) < -.08); }; W.woodFar = (x, z, r) => z - r > 1300 || z + r < -R.L - 1900; }
+  if (0) bk.forEach((b, bi) => b.slice(0, 3).forEach((l, k) => { if (!l.length) return; const z = 1300 - (bi + .5) * span, im = inst([GEO_PINE, GEO_LEAF, GEO_BUSH][k], MAT_TREE, l, col(tint[k][0]), col(tint[k][1]), ([x, y, zz, s]) => { E.set((rand() - .5) * .08, rand() * 6.28, (rand() - .5) * .08); Q.setFromEuler(E); S.set(s, s * (.85 + rand() * .4), s); T.set(x, y - .3, zz); }); im.castShadow = !LITE; W.buckets.push({ im, z, from: 0, far: LODN });
     const lo = new THREE.InstancedMesh(GEO_FAR[k].clone(), MAT_TREE, l.length); lo.instanceMatrix = im.instanceMatrix; lo.instanceColor = im.instanceColor; lo.geometry.boundingSphere = im.geometry.boundingSphere.clone(); g.add(lo); W.buckets.push({ im: lo, z, from: LODN, far: k === 2 ? (LITE ? 1300 : 2300) : LITE ? 2200 : 3600 }); }));
   /* 溪石：兩岸與溪中的大圓石、瀑布口的石群、灘上的小石 */
   const RB = Math.ceil((R.L + 700) / 260), big = [...Array(RB)].map(() => []), sml = [...Array(RB)].map(() => []), put = (a, x, z, s, sink) => { if (z < -R.L + 420 && Math.abs(x - f.endX) < 46) return; const h = f.h(x, z), y = Math.max(h, Math.min(f.water(z), h + s * 1.1)); a[clamp((-z - 170) / 260 | 0, 0, RB - 1)].push([x, y - s * sink, z, s]); };
@@ -340,4 +342,4 @@ function buildWorld0(R) {
   if (R.fire) buildFires(W, add);
   return W;
 }
-function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, ...NORTH_GEO, ...SF_GEO, ...IST_GEO, ...NEC_GEO, ...FU_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }
+function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, ...NORTH_GEO, ...SF_GEO, ...IST_GEO, ...NEC_GEO, ...FU_GEO, ...HIM_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }

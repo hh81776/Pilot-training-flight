@@ -1,5 +1,5 @@
-/* 美軍攻擊機：外型與掛載模型 */
-PLANES.push({ id: 'a10', brand: '雙發直翼噴射', name: '美軍攻擊機', sub: '對地打擊訓練', desc: '雙發直翼、皮粗肉厚。七管機砲最適合低空掃射，也能投彈。', st: [5, 3, 5], scale: 1.5, view: 1.62, armed: 1, rg: 1, bombs: 10, bank: 1.2, vmax: 122, vs: 36, vr: 44, acc: 5.6, roll: 1.3 });
+/* A-10 攻擊機：外型與掛載模型 */
+PLANES.push({ id: 'a10', brand: '雙發直翼噴射', name: 'A-10 攻擊機', sub: '對地打擊專家', desc: '雙發直翼、皮粗肉厚。七管機砲最適合低空掃射，也能投彈。', st: [5, 3, 5], scale: 1.5, view: 1.62, armed: 1, rg: 1, bombs: 10, bank: 1.2, vmax: 122, vs: 36, vr: 44, acc: 5.6, roll: 1.3 });
 
 function buildA10(D, paint) {
   const root = new THREE.Group(), M = new THREE.Group(); root.add(M); const L = 15.5, Z = s => s - 8;

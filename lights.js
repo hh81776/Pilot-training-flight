@@ -35,15 +35,15 @@ function nightLights(W) {
     [[zs, 1], [ze, -1]].forEach(([z0, d]) => {
       if (!hyd) for (let q = 60; q <= 540; q += 60) [-1, 1].forEach(o => [0, 1.5, 3].forEach(e => lt(cx + o * (5 + e), y + .3, z0 - d * q, WH, 1.05, d)));
       /* 進場燈：每 30 公尺一排，300 公尺處橫排，中間一道光往跑道頭跑 */
-      for (let q = 30; q <= 420; q += 30) { const z = z0 + d * q, gy = f.ground(cx, z), yy = Math.max(gy + 1.6, y + .8), wd = q === 300 ? 5 : 2; if (yy > y + 30) break; for (let i = -wd; i <= wd; i++) lt(cx + i * 2.6, yy, z, WH, 1.9, d, 1); lt(cx, yy + .5, z, 0xdcecff, 13, d, 2, q / 420); if (yy - gy > 1) { pole.box(wd * 5.2 + 1, .16, .3, 0xb8b4a8, cx, yy - .3, z); [-1, 1].forEach(o => pole.cyl(.12, .16, yy - gy + 2, 0xb8b4a8, cx + o * wd * 1.8, (yy + gy) / 2 - 1.2, z, 0, 0, 6)); np++; } }
+      for (let q = 30; q <= 420; q += 30) { const z = z0 + d * q, gy = f.ground(cx, z), yy = Math.max(gy + 1.6, y + .8), wd = q === 300 ? 5 : 2; if (yy > y + 30 || R.mtn && yy - gy > 26) break; for (let i = -wd; i <= wd; i++) lt(cx + i * 2.6, yy, z, WH, 1.9, d, 1); lt(cx, yy + .5, z, 0xdcecff, 13, d, 2, q / 420); if (yy - gy > 1) { pole.box(wd * 5.2 + 1, .16, .3, 0xb8b4a8, cx, yy - .3, z); [-1, 1].forEach(o => pole.cyl(.12, .16, yy - gy + 2, 0xb8b4a8, cx + o * wd * 1.8, (yy + gy) / 2 - 1.2, z, 0, 0, 6)); np++; } }
       /* PAPI：兩白兩紅＝高度剛好 */
       const pz = d > 0 ? -R.L + 245 : -2 * f.L - 930 - (-R.L + 245); for (let i = 0; i < 4; i++) { const x = cx - d * (25 + i * 3.4) * (hyd ? 2.6 : 1); lt(x, y + 1.3, pz, WH, 5, d, 3, .052 + i * .013); }
     });
   };
-  if (hyd) { lane(0, IS.SEA, 600, -290, 46, 0); lane(f.endX, IS.SEA, -R.L + 470, -R.L - 700, 56, 1); } else { if (!R.tour) lane(0, f.P, 575, -32, 13.4, 0); lane(f.endX, f.E, -R.L + 345, -R.L - 1420, 18.4, 1); }
+  if (hyd) { lane(0, IS.SEA, 600, -290, 46, 0); lane(f.endX, IS.SEA, -R.L + 470, -R.L - 700, 56, 1); } else { if (!R.tour) lane(0, f.P, 575, -32, 13.4, 0); lane(f.endX, f.E, -R.L + 345, -R.L - (R.re || 1420), 18.4, 1); }
   /* 風標旗照明與機場旋轉燈塔 */
-  const dx = hyd ? 80 : 44; W.socks = W.socks || []; [[-dx, 285], [dx, 285], [-dx, -1290], [dx, -1290]].forEach(([o, z]) => { const x = f.endX + o, y = hyd ? IS.SEA : f.h(x, -R.L + z); lt(x, y + 27.5, -R.L + z, RD, 2.6); [-5, 5].forEach(e => lt(x + e, y + 1.6, -R.L + z + 5, WH, 2.4)); });
-  { const x = f.endX + (hyd ? R.north ? -150 : 150 : 52), z = -R.L + (hyd ? 60 : -56), y = (hyd ? IS.SEA : f.E) + (hyd ? 24 : 14); lt(x, y, z, 0xffffff, 15, 0, 4, 0); lt(x, y, z, GR, 15, 0, 4, Math.PI); }
+  const dx = hyd ? 80 : 44; W.socks = W.socks || []; [[-dx, 285], [dx, 285], [-dx, 130 - (R.re || 1420)], [dx, 130 - (R.re || 1420)]].forEach(([o, z]) => { const x = f.endX + o, y = hyd ? IS.SEA : f.h(x, -R.L + z); lt(x, y + 27.5, -R.L + z, RD, 2.6); [-5, 5].forEach(e => lt(x + e, y + 1.6, -R.L + z + 5, WH, 2.4)); });
+  { const x = f.endX + (hyd ? R.north ? -150 : 150 : R.mtn ? 64 : 52), z = -R.L + (hyd ? 60 : R.mtn ? 150 : -56), y = (hyd ? IS.SEA : f.E) + (hyd ? 24 : 14); lt(x, y, z, 0xffffff, 15, 0, 4, 0); lt(x, y, z, GR, 15, 0, 4, Math.PI); }
   if (np) { const m = new THREE.Mesh(pole.geo(), MAT_V); m.castShadow = false; g.add(m); }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); q.setAttribute('aK', new THREE.Float32BufferAttribute(k, 4)); const pt = new THREE.Points(q, MAT_LT); pt.frustumCulled = false; pt.renderOrder = 6; G.add(pt); g.add(G); W.lights = G; W.lightN = p.length / 3;
   const sz = new THREE.Vector2; W.tick.push((dt, t) => {
