@@ -1,15 +1,17 @@
 /* 目的地風向：每趟隨機。風標旗指出風往哪裡吹，逆風降落最安全；跑道兩頭都能降落 */
 /* 側風：強度可在「起降練習」與暫停畫面選擇；無風時沒有側風 */
 const XWN = ['無', '小', '中', '大'], XW = () => save.wind ? save.xw ?? 2 : 0;
+/* 各級側風（公尺／秒）；颱風裡更強 */
+const XWV = () => W && W.R.storm ? [0, 5.2, 8.2, 11.3] : [0, 3, 5.2, 7.7];
 const LD = { tx: 0, tz: 0, sg: [1, 1], wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, meshes: [],
   /* 抽風向：一半機率迎面、一半機率從背後，再帶一點側風 */
   roll() { const s = [.4, 4.2, 6.6, 8.8][save.wind] * (save.wind ? .88 + Math.random() * .24 : 1), a = (Math.random() - .5) * .66; LD.rev = !W.R.tour && save.wind > 0 && Math.random() < .5; const d = LD.rev ? -1 : 1; LD.sg = [Math.random() < .5 ? -1 : 1, Math.random() < .5 ? -1 : 1]; LD.a0 = [Math.sin(a) * s, Math.cos(a) * s * d]; LD.cross(); LD.pts = null; LD.told = false; },
   /* 依側風強度算出降落端 (wx,wz) 與起飛端 (tx,tz) 的風；東西向就是跑道的側風 */
-  cross() { const c = [0, 3, 5.2, 7.7][XW()], q = save.wind ? 1 : .1, [x, z] = LD.a0 || [0, 0]; LD.wx = c ? LD.sg[0] * c : x * .3 * q; LD.wz = z * (c ? .75 : 1) * q; LD.spd = Math.hypot(LD.wx, LD.wz); LD.tx = W.R.tour ? LD.wx : c ? LD.sg[1] * c : .4 * q; LD.tz = W.R.tour ? LD.wz : [.3, 2.5, 3.2, 3.8][save.wind]; },
+  cross() { const c = XWV()[XW()], q = save.wind ? 1 : .1, [x, z] = LD.a0 || [0, 0]; LD.wx = c ? LD.sg[0] * c : x * .3 * q; LD.wz = z * (c ? .75 : 1) * q; LD.spd = Math.hypot(LD.wx, LD.wz); LD.tx = W.R.tour ? LD.wx : c ? LD.sg[1] * c : .4 * q; LD.tz = W.R.tour ? LD.wz : [.3, 2.5, 3.2, 3.8][save.wind]; },
   /* 起飛端風力：離地後隨高度與距離淡出，進峽谷前就平順 */
   dep() { if (mode !== 'fly' || !run || run.practice || W.R.tour && TR.landing()) return 0; return S.ground && !run.air ? 1 : smooth(-1000, -700, S.z) * (1 - smooth(25, 90, S.y - W.f.P)); },
   /* 飛機所在位置的風 [東西, 南北] */
-  w() { const k = LD.k(S.z), d = k > .001 ? 0 : LD.dep(), n = 1 + .16 * noise(time * .35, 50); return [(LD.wx * k + LD.tx * d) * n, LD.wz * k]; },
+  w() { const k = LD.k(S.z), d = k > .001 ? 0 : LD.dep(), n = 1 + .16 * noise(time * .35, 50); let sx = 0, sz = 0; if (W.R.storm && save.wind && mode === 'fly' && !S.ground) { /* 颱風：飛行途中也一直有陣風把飛機往西南推，颱風眼裡停 */ const q = (1 - Math.max(k, d)) * (1 - W.eye) * smooth(20, 60, S.y - W.f.P) * [0, 5, 6.2, 7.5][save.wind] * (1 + .45 * noise(time * .28, 71) + .25 * noise(time * .8, 77)); sx = -.78 * q; sz = .63 * q; } return [(LD.wx * k + LD.tx * d) * n + sx, LD.wz * k + sz]; },
   /* 靠近跑道的程度：方向舵在這裡用來「擺正機頭」，離開跑道後照常轉彎 */
   zone(agl) { return XW() ? Math.max(LD.k(S.z), LD.dep()) * (1 - smooth(50, 110, agl)) : 0; },
   rw() { return Math.round(S.yaw / Math.PI) * Math.PI; },
