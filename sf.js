@@ -275,7 +275,7 @@ function buildSF(R) {
 /* 導覽小地圖底圖：北方朝上 */
 const SFM = { x0: -5700, z0: -6900, w: 8300, s: 40 };
 function sfMap(f, B) {
-  const n = B.w / B.s | 0, m = (9600 / B.s) | 0, c = document.createElement('canvas'); c.width = n; c.height = m; const g = c.getContext('2d'), im = g.createImageData(n, m), P0 = { 0: [38, 88, 128], 1: [176, 168, 152], 2: [62, 104, 58], 3: [170, 156, 104], 4: [120, 140, 84], 5: [222, 204, 160], 6: [132, 108, 84], 7: [158, 152, 140] };
+  const n = B.w / B.s | 0, m = ((B.h || 9600) / B.s) | 0, c = document.createElement('canvas'); c.width = n; c.height = m; const g = c.getContext('2d'), im = g.createImageData(n, m), P0 = { 0: [38, 88, 128], 1: [176, 168, 152], 2: [62, 104, 58], 3: [170, 156, 104], 4: [120, 140, 84], 5: [222, 204, 160], 6: [132, 108, 84], 7: [158, 152, 140] };
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = B.x0 + i * B.s, z = B.z0 + j * B.s, u = f.use(x, z), y = f.base(x, z), s = 1 + clamp((y - f.base(x - 40, z - 40)) * .02, -.25, .3), k = (j * n + i) * 4; P0[u].forEach((v, q) => im.data[k + q] = v * (u ? s : 1)); im.data[k + 3] = 255; } g.putImageData(im, 0, 0);
   return c;
 }

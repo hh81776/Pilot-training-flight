@@ -212,7 +212,7 @@ function buildWorld0(R) {
   if (R.coast) return buildCoast(R);
   if (R.isle) return buildIsle(R);
   if (R.north) return buildNorth(R);
-  if (R.tour) return R.storm ? buildTyphoon(R) : R.id === 'nec' ? buildNEC(R) : R.id === 'ist' ? buildIST(R) : buildSF(R);
+  if (R.tour) return R.storm ? buildTyphoon(R) : R.id === 'nec' ? buildNEC(R) : R.id === 'fuji' ? buildFuji(R) : R.id === 'ist' ? buildIST(R) : buildSF(R);
   if (R.hyd) return buildBay(R);
   const f = makeField(R), g = new THREE.Group(), W = { f, g, R, tick: [], buckets: [] }, rand = rng(R.L + R.fw);
   const add = (geo, mat, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
@@ -340,4 +340,4 @@ function buildWorld0(R) {
   if (R.fire) buildFires(W, add);
   return W;
 }
-function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, ...NORTH_GEO, ...SF_GEO, ...IST_GEO, ...NEC_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }
+function disposeWorld(W) { W.g.traverse(o => { if (o.geometry && ![ringG, ringG2, GEO_PINE, GEO_LEAF, GEO_BUSH, GEO_ROCK, ...GEO_FAR, ...GEO_BOULDER, ...GEO_STONE, ...GEO_HOUSE, ...CITY_GEO, ...COAST_GEO, ...ISLE_GEO, ...BAY_GEO, ...NORTH_GEO, ...SF_GEO, ...IST_GEO, ...NEC_GEO, ...FU_GEO, MSL_GEO].includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); W.g.removeFromParent(); }
