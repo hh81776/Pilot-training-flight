@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>谷風信使｜峽谷飛行郵路</title>
-<meta name="claude:search" content="3D 飛行遊戲：駕駛單翼小飛機從高山機場起飛，沿峽谷低飛為七個聚落空投郵件，再減速降落下游跑道；也可駕駛 A-6、F-4、F-14 等軍機，沿義大利海岸對十座無人堡壘練習投彈與機槍掃射。也可從盧卡拉機場出動喜馬拉雅山地救難。十一張地圖、十三種機型、降落練習與風切，支援鍵盤和手機雙搖桿。Browser flight simulator game, bush flying, gunnery range, three.js.">
+<meta name="claude:search" content="3D 飛行遊戲：駕駛單翼小飛機從高山機場起飛，沿峽谷低飛為七個聚落空投郵件，再減速降落下游跑道；也可駕駛 A-6、F-4、F-14 等軍機，沿義大利海岸對十座無人堡壘練習投彈與機槍掃射。也可從盧卡拉機場出動喜馬拉雅山地救難。十二張地圖、十三種機型、降落練習與風切，支援鍵盤和手機雙搖桿。Browser flight simulator game, bush flying, gunnery range, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
 <style>
@@ -205,6 +205,10 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 @media(max-height:820px) and (min-height:481px) and (min-width:521px){.routes{flex-wrap:wrap}.routes button{flex:0 0 auto;white-space:nowrap;padding:7px 13px}.routes button span{display:none}}
 @media(max-height:620px) and (min-height:481px){.routes button span,.crafts small{display:none}#menu h1{font-size:36px}}
 @media(max-height:700px) and (max-width:520px){#intro{display:none}}
+/* 直向手機與窄畫面：地圖排成一列左右滑動，不蓋住飛機；--fl、--fr 是兩側淡出寬度，還有地圖沒露出來的那一側才淡出 */
+@media(max-width:820px) and (min-height:481px){.routes{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent)}.routes::-webkit-scrollbar{display:none}.routes button{flex:0 0 auto;min-height:44px;padding:8px 15px;white-space:nowrap}.routes button:focus-visible{outline-offset:-2px}}
+/* 直向手機的說明文字縮小一點，長說明才不會把按鈕往下推到飛機上 */
+@media(max-width:520px) and (min-height:481px){#menu p{font-size:14px;line-height:1.5;margin:.5em 0 .8em}}
 #wsk{display:none;position:absolute;width:104px;height:137px;left:calc(20px + var(--l));top:calc(64px + var(--t));pointer-events:none}
 @media(max-width:820px) and (min-height:481px){#wsk{left:auto;right:calc(12px + var(--r));top:auto;bottom:calc(424px + var(--b));width:80px;height:105px}}
 @media(max-width:385px) and (min-height:481px){#wsk{bottom:calc(402px + var(--b));width:68px;height:89px}}
@@ -214,36 +218,38 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 <dialog id="dlg"><div class="dlg" id="dlgC"></div></dialog>
 
 <script src="three.min.js"></script>
-<script src="world.js?v=63"></script>
-<script src="city.js?v=63"></script>
-<script src="coast.js?v=63"></script>
-<script src="isle.js?v=63"></script>
-<script src="bay.js?v=63"></script>
-<script src="fire.js?v=63"></script>
-<script src="tamsui.js?v=63"></script>
-<script src="north.js?v=63"></script>
-<script src="wind.js?v=63"></script>
-<script src="plane.js?v=63"></script>
-<script src="t34.js?v=63"></script>
-<script src="a10.js?v=63"></script>
-<script src="jets.js?v=63"></script>
-<script src="c119.js?v=63"></script>
-<script src="rescue.js?v=63"></script>
-<script src="warbirds.js?v=63"></script>
-<script src="hog.js?v=63"></script>
-<script src="cessna.js?v=63"></script>
-<script src="sfcity.js?v=63"></script>
-<script src="sf.js?v=63"></script>
-<script src="istanbul.js?v=63"></script>
-<script src="typhoon.js?v=63"></script>
-<script src="jiufen.js?v=63"></script>
-<script src="forest.js?v=63"></script>
-<script src="fuji.js?v=63"></script>
-<script src="nepal.js?v=63"></script>
-<script src="game.js?v=63"></script>
-<script src="lights.js?v=63"></script>
-<script src="range.js?v=63"></script>
-<script src="cockpit.js?v=63"></script>
-<script src="boot.js?v=63"></script>
+<script src="world.js?v=67"></script>
+<script src="city.js?v=67"></script>
+<script src="coast.js?v=67"></script>
+<script src="isle.js?v=67"></script>
+<script src="bay.js?v=67"></script>
+<script src="fire.js?v=67"></script>
+<script src="tamsui.js?v=67"></script>
+<script src="north.js?v=67"></script>
+<script src="wind.js?v=67"></script>
+<script src="plane.js?v=67"></script>
+<script src="t34.js?v=67"></script>
+<script src="a10.js?v=67"></script>
+<script src="jets.js?v=67"></script>
+<script src="c119.js?v=67"></script>
+<script src="rescue.js?v=67"></script>
+<script src="warbirds.js?v=67"></script>
+<script src="hog.js?v=67"></script>
+<script src="cessna.js?v=67"></script>
+<script src="sfcity.js?v=67"></script>
+<script src="sf.js?v=67"></script>
+<script src="istanbul.js?v=67"></script>
+<script src="typhoon.js?v=67"></script>
+<script src="jiufen.js?v=67"></script>
+<script src="forest.js?v=67"></script>
+<script src="fuji.js?v=67"></script>
+<script src="nepal.js?v=67"></script>
+<script src="gcdem.js?v=67"></script>
+<script src="canyon.js?v=67"></script>
+<script src="game.js?v=67"></script>
+<script src="lights.js?v=67"></script>
+<script src="range.js?v=67"></script>
+<script src="cockpit.js?v=67"></script>
+<script src="boot.js?v=67"></script>
 </body>
 </html>

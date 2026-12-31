@@ -52,7 +52,7 @@ function neField(R) {
 }
 
 /* 航線依實際地形與建物屋頂抬高，並把高度變化抹平（建物都蓋好後才呼叫） */
-function neRoute(f) { const p = TR.pts, n = TR.fi, mx = q => { let m = -99; for (const o of [-34, -17, 0, 17, 34]) for (const e of [-34, -17, 0, 17, 34]) { const x = q[0] + o, z = q[1] + e; m = Math.max(m, f.base(x, z) + 42, f.h(x, z) + 32); } return m; }, q = p.map((v, i) => i < 60 || i > n - 8 ? v[2] : Math.max(v[2], mx(v))), e = q.slice(), D = (i, k) => Math.hypot(p[i][0] - p[k][0], p[i][1] - p[k][1]); for (let i = n - 9; i >= 60; i--) e[i] = Math.max(e[i], e[i + 1] - D(i, i + 1) * .15); for (let i = 61; i < n - 8; i++) e[i] = Math.max(e[i], e[i - 1] - D(i, i - 1) * .2); for (let i = 60; i < n - 8; i++) { let s = 0; for (let k = -3; k <= 3; k++) s += e[i + k]; p[i][2] = Math.max(q[i], s / 7); } f.stops.forEach((s, i) => { s.y = p[TR.si[i]][2]; }); }
+function neRoute(f) { const p = TR.pts, n = TR.fi, mx = q => { let m = -99; for (const o of [-34, -17, 0, 17, 34]) for (const e of [-34, -17, 0, 17, 34]) { const x = q[0] + o, z = q[1] + e; m = Math.max(m, f.base(x, z) + 42, f.h(x, z) + 32); } return m; }, q = p.map((v, i) => i < 60 || i > n - 8 ? v[2] : Math.max(v[2], mx(v))), e = q.slice(), D = (i, k) => Math.hypot(p[i][0] - p[k][0], p[i][1] - p[k][1]); for (let i = n - 9; i >= 60; i--) e[i] = Math.max(e[i], e[i + 1] - D(i, i + 1) * .15); for (let i = 61; i < n - 8; i++) e[i] = Math.max(e[i], e[i - 1] - D(i, i - 1) * (f.dn || .2)); for (let i = 60; i < n - 8; i++) { let s = 0; for (let k = -3; k <= 3; k++) s += e[i + k]; p[i][2] = Math.max(q[i], s / 7); } f.stops.forEach((s, i) => { s.y = p[TR.si[i]][2]; }); }
 
 /* ───── 地面：台灣鐵皮屋頂、芒草坡、砂岩與礫灘 ───── */
 const neGround = new THREE.MeshStandardMaterial({ roughness: .95 });

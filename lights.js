@@ -35,7 +35,7 @@ function nightLights(W) {
     [[zs, 1], [ze, -1]].forEach(([z0, d]) => {
       if (!hyd) for (let q = 60; q <= 540; q += 60) [-1, 1].forEach(o => [0, 1.5, 3].forEach(e => lt(cx + o * (5 + e), y + .3, z0 - d * q, WH, 1.05, d)));
       /* 進場燈：每 30 公尺一排，300 公尺處橫排，中間一道光往跑道頭跑 */
-      for (let q = 30; q <= 420; q += 30) { const z = z0 + d * q, gy = f.ground(cx, z), yy = Math.max(gy + 1.6, y + .8), wd = q === 300 ? 5 : 2; if (yy > y + 30 || R.mtn && yy - gy > 26) break; for (let i = -wd; i <= wd; i++) lt(cx + i * 2.6, yy, z, WH, 1.9, d, 1); lt(cx, yy + .5, z, 0xdcecff, 13, d, 2, q / 420); if (yy - gy > 1) { pole.box(wd * 5.2 + 1, .16, .3, 0xb8b4a8, cx, yy - .3, z); [-1, 1].forEach(o => pole.cyl(.12, .16, yy - gy + 2, 0xb8b4a8, cx + o * wd * 1.8, (yy + gy) / 2 - 1.2, z, 0, 0, 6)); np++; } }
+      for (let q = 30; q <= 420; q += 30) { const z = z0 + d * q, gy = f.ground(cx, z), yy = Math.max(gy + 1.6, y + .8), wd = q === 300 ? 5 : 2; if (yy > y + 30 || (R.mtn || R.dry) && yy - gy > 26) break; for (let i = -wd; i <= wd; i++) lt(cx + i * 2.6, yy, z, WH, 1.9, d, 1); lt(cx, yy + .5, z, 0xdcecff, 13, d, 2, q / 420); if (yy - gy > 1) { pole.box(wd * 5.2 + 1, .16, .3, 0xb8b4a8, cx, yy - .3, z); [-1, 1].forEach(o => pole.cyl(.12, .16, yy - gy + 2, 0xb8b4a8, cx + o * wd * 1.8, (yy + gy) / 2 - 1.2, z, 0, 0, 6)); np++; } }
       /* PAPI：兩白兩紅＝高度剛好 */
       const pz = d > 0 ? -R.L + 245 : -2 * f.L - 930 - (-R.L + 245); for (let i = 0; i < 4; i++) { const x = cx - d * (25 + i * 3.4) * (hyd ? 2.6 : 1); lt(x, y + 1.3, pz, WH, 5, d, 3, .052 + i * .013); }
     });
