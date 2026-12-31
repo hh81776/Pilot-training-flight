@@ -1,0 +1,129 @@
+/* 舊金山街景：愛德華式排屋（斜角凸窗、白色窗框、齒飾簷口、防火梯、車庫）、金融區大樓、纜車與街道設施 */
+/* ───── 排屋外牆：窗框、上下拉窗、窗簾、木板條、車庫與拱門由著色器畫；入夜逐窗亮燈 ─────
+   aU：沿牆座標（窗格數或公尺）、離一樓地面高；aK.x 種類：0 飾條 1 有窗牆 2 素牆 3 一樓門面 4 齒飾簷口 5 紅磚有窗 6 屋頂；aK.y：窗格寬或門面樣式 */
+const VH = 3.5, VG = 4;
+const MAT_VH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 });
+MAT_VH.onBeforeCompile = s => {
+  s.uniforms.uNi = isleU.uNi; s.uniforms.N = { value: NOISE_TEX };
+  s.vertexShader = 'attribute vec2 aU,aK;varying vec2 vU,vK;flat varying vec3 vId;varying vec3 vWq;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif(aK.x<.5||aK.x>3.5&&aK.x<6.5)vColor.rgb=color;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=aU;vK=aK;\n#ifdef USE_INSTANCING\nvId=floor(instanceMatrix[3].xyz*.7);vWq=(instanceMatrix*vec4(position,1.)).xyz;\n#else\nvId=vec3(0.);vWq=position;\n#endif');
+  s.fragmentShader = `varying vec2 vU,vK;flat varying vec3 vId;varying vec3 vWq;uniform float uNi;uniform sampler2D N;float gGl=0.;vec3 gE=vec3(0.);
+  float hh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+  float bx(vec2 p,vec2 c,vec2 h,float f){vec2 d=abs(p-c)-h;return (1.-smoothstep(-f,f,d.x))*(1.-smoothstep(-f,f,d.y));}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  {float k=floor(vK.x+.5),v=vU.y;vec3 wl=diffuseColor.rgb*.6,tr=vec3(.5,.465,.395);float n=texture2D(N,vec2(vU.x*.11+vId.x*.13,v*.06+vId.z*.07)).r;float fv=fwidth(v)*.7+.004;
+   if(k==1.||k==5.||k==7.){float cw=vK.y,x=(fract(vU.x)-.5)*cw,fl=floor(v/3.5),y=v-fl*3.5,f=max(fv,fwidth(vU.x)*cw*.7);float far=smoothstep(.22,.9,f);if(v<0.)y=-9.;
+     if(k==5.){float br=step(.16,fract(v/.24))*step(.06,fract(vU.x*cw/.62+.5*floor(v/.24)));wl=mix(vec3(.2,.062,.038),vec3(.3,.105,.062),n)*mix(1.,.72+.38*br,1.-smoothstep(.03,.12,fv));}
+     else if(k==7.)wl*=1.-.12*step(.94,fract(v/.7))*(1.-smoothstep(.05,.2,fv));else wl*=1.-.2*smoothstep(.75,1.,fract(v/.26))*(1.-smoothstep(.04,.14,fv));
+     wl*=.86+.28*n;wl*=mix(.8,1.,smoothstep(0.,.4,abs(y-3.42)));
+     float hw=min(.66,cw*.33);vec2 q=vec2(x,y);float fr=bx(q,vec2(0.,1.98),vec2(hw+.17,1.16),f),hd=bx(q,vec2(0.,3.17),vec2(hw+.3,.09),f),sl=bx(q,vec2(0.,.82),vec2(hw+.26,.07),f),gl=bx(q,vec2(0.,1.98),vec2(hw,1.),f),ra=bx(q,vec2(0.,1.98),vec2(hw,.045),f*.6);
+     vec3 id=vec3(floor(vU.x)+7.,fl+3.,vId.x+vId.z*1.7);float r=hh(id),cu=step(.42,r)*smoothstep(1.+r*1.3,1.05+r*1.3,y);
+     vec3 g=mix(vec3(.025,.035,.042),vec3(.13,.17,.2),smoothstep(.8,3.,y)*.55+.25*r);g=mix(g,vec3(.42,.4,.35),cu*.7);
+     vec3 c=mix(wl,tr,max(fr,max(hd,sl))*.95);c=mix(c,vec3(.3,.28,.24),.55*bx(q,vec2(0.,1.98),vec2(hw+.03,1.03),f)*(1.-gl));c=mix(c,g,gl);c=mix(c,tr*.92,ra*gl);
+     vec3 av=mix(mix(wl,tr,.16),vec3(.1,.115,.12),.3);diffuseColor.rgb=mix(c,av,far);gGl=mix(gl*(1.-cu*.6)*(1.-ra),.3,far);gE=mix(vec3(1.,.55,.2),vec3(1.,.74,.45),r)*mix(gl*step(r,.42)*(.4+.6*cu+.3*r),.14,far);}
+   else if(k==2.){wl*=1.-.16*smoothstep(.75,1.,fract(v/.26))*(1.-smoothstep(.04,.14,fv));diffuseColor.rgb=wl*(.78+.34*n);}
+   else if(k==8.){float s=texture2D(N,vWq.xy*.05+vWq.z*.05).g;diffuseColor.rgb=wl*(.66+.34*n+.22*s);}
+   else if(k==3.){float x=vU.x,st=vK.y,f=max(fv,fwidth(x)*.7);bool bk=st>1.5;if(bk){float br=step(.16,fract(v/.24))*step(.06,fract(x/.62+.5*floor(v/.24)));wl=mix(vec3(.19,.06,.036),vec3(.29,.1,.06),n)*mix(1.,.72+.38*br,1.-smoothstep(.03,.12,fv));}else wl*=.8+.25*n;
+     vec3 c=wl*mix(1.,.8,step(v,.5));vec2 gc=vec2((st>.5&&st<1.5)?-2.6:2.5,1.35);float gt=bx(vec2(x,v),gc+vec2(0.,.08),vec2(1.72,1.5),f),gd=bx(vec2(x,v),gc,vec2(1.5,1.35),f);c=mix(c,tr*.9,gt);vec3 dr=mix(vec3(.42,.38,.3),vec3(.24,.27,.26),hh(vId))*(1.-.3*smoothstep(.86,.95,fract(v/.62))*(1.-smoothstep(.1,.3,f)))*(1.-.22*smoothstep(.9,.97,fract((x-gc.x)/.75)));c=mix(c,dr,gd);
+     float dx=x-((st>.5&&st<1.5)?2.7:-2.9);float ar=length(vec2(dx,max(0.,v-2.25))),ao=1.-smoothstep(1.12-f,1.12+f,ar),ai=1.-smoothstep(.86-f,.86+f,ar);ao*=step(0.,v);ai*=step(.3,v);c=mix(c,tr,ao);c=mix(c,mix(vec3(.03,.025,.02),vec3(.17,.075,.035),bx(vec2(dx,v),vec2(0.,1.35),vec2(.52,1.05),f)),ai);gE=vec3(1.,.6,.25)*ai*.35*smoothstep(1.2,2.6,v);
+     c=mix(c,tr,bx(vec2(x,v),vec2(0.,3.75),vec2(9.,.16),f)*.9);float f2=smoothstep(.3,1.2,f);diffuseColor.rgb=mix(c,mix(wl,dr,.35),f2);}
+   else if(k==4.){diffuseColor.rgb*=.66;float f=fwidth(vU.x)*.8+.01,d=smoothstep(.42-f*2.,.42+f*2.,abs(fract(vU.x/.42)-.5)*2.);vec3 c=diffuseColor.rgb;float b=step(v,.42)*step(.1,v);c*=mix(1.,mix(.42,1.,d),b*(1.-smoothstep(.15,.5,f)));c*=mix(1.,.62,step(v,.1));diffuseColor.rgb=c*(.9+.2*n);}
+   else if(k==6.){float a=texture2D(N,vWq.xz*.05).r,b=texture2D(N,vWq.xz*.31).g;diffuseColor.rgb*=.42+.42*a+.22*b;}
+   else diffuseColor.rgb*=.6+.12*n;}`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.12,gGl);')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE*smoothstep(.2,1.,uNi)*.95;');
+};
+class VBag {
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.k = []; }
+  quad(P, UV, k, cw, col) { const a = new V3(...P[0]), b = new V3(...P[1]), d = new V3(...P[3]), n = b.clone().sub(a).cross(d.clone().sub(a)).normalize(), C = new THREE.Color(col); [0, 1, 2, 0, 2, 3].forEach(i => { this.p.push(...P[i]); this.n.push(n.x, n.y, n.z); this.c.push(C.r, C.g, C.b); this.u.push(...UV[i]); this.k.push(k, cw); }); return this; }
+  /* 牆面：從 (x0,z0) 到 (x1,z1)，外側朝行進方向的左手邊 +z；n＝窗格數，k=3 時為門面樣式 */
+  wall(x0, z0, x1, z1, y0, y1, k, n = 1, col = 0xffffff) { const l = Math.hypot(x1 - x0, z1 - z0), w = k === 1 || k === 5 || k === 7, a = w ? 0 : k === 3 ? x0 : 0, b = w ? n : k === 3 ? x1 : l, v = q => k === 3 ? q : k === 4 ? q - y0 : q - VG; return this.quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, v(y0)], [b, v(y0)], [b, v(y1)], [a, v(y1)]], k, w ? l / n : k === 3 ? n : 0, col); }
+  flat(pts, y, k, col, dn) { const c = pts.length; for (let i = 1; i < c - 1; i++) { const t = dn ? [pts[0], pts[i + 1], pts[i]] : [pts[0], pts[i], pts[i + 1]], C = new THREE.Color(col); t.reverse().forEach(q => { this.p.push(q[0], y, q[1]); this.n.push(0, dn ? -1 : 1, 0); this.c.push(C.r, C.g, C.b); this.u.push(0, 0); this.k.push(k, 0); }); } return this; }
+  box(w, h, d, x, y, z, col, k = 0) { const X = w / 2, Z = d / 2; this.wall(x - X, z + Z, x + X, z + Z, y, y + h, k, 1, col); this.wall(x + X, z + Z, x + X, z - Z, y, y + h, k, 1, col); this.wall(x + X, z - Z, x - X, z - Z, y, y + h, k, 1, col); this.wall(x - X, z - Z, x - X, z + Z, y, y + h, k, 1, col); return this.flat([[x - X, z - Z], [x + X, z - Z], [x + X, z + Z], [x - X, z + Z]], y + h, k, col); }
+  geo() { const g = new THREE.BufferGeometry(), S = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); S('position', this.p, 3); S('normal', this.n, 3); S('color', this.c, 3); S('aU', this.u, 2); S('aK', this.k, 2); return g; }
+}
+/* 六種排屋；lod：0 近景、1 中景、2 遠景 */
+const SFK = [ /* f 樓層、g 一樓門面（1 灰泥左車庫、2 磚造、0 灰泥右車庫）、b 凸窗 [中心, 寬]、w 牆種類、fe 防火梯、gb 山牆 */
+  { f: 3, g: 1, b: [[-3, 4.3], [3, 4.3]], w: 1, fe: 1 },
+  { f: 2, g: 0, b: [[-2.5, 4.8]], w: 1, sn: [3.2] },
+  { f: 3, g: 2, b: [[2.4, 5]], w: 1, fe: -1, sn: [-3.3] },
+  { f: 2, g: 1, b: [[-2.4, 4.6]], w: 1, sn: [3], gb: 1 },
+  { f: 1, g: 0, b: [[.8, 7.4]], w: 1, tl: 1 },
+  { f: 4, g: 2, b: [[-3.2, 4], [3.2, 4]], w: 5, fe: 1 }
+];
+const sfTop = k => VG + SFK[k].f * VH;
+const sfHouse = (o, lod) => {
+  const b = new VBag(), X = 5.55, Z = 6.5, H = VG + o.f * VH, CR = 0xd9d2bf, RF = 0x6b665e, y1 = VG, w = o.w;
+  const T = 1.05; b.wall(X, Z, X, -Z, -6, H + T * .8, 2, 1); b.wall(-X, -Z, -X, Z, -6, H + T * .8, 2, 1); b.wall(X, -Z, -X, -Z, -6, H + .4, 1, 4);
+  b.wall(-X, Z, X, Z, -6, 0, 2, 1, 0x9a948a); b.wall(-X, Z, X, Z, 0, y1, 3, o.g);
+  if (lod === 2) { b.wall(-X, Z + .5, X, Z + .5, y1, H, w, 4); b.wall(-X, Z + .9, X, Z + .9, H, H + T, 0, 1, CR); }
+  else {
+    b.wall(-X, Z, X, Z, y1, H, 2, 1, w === 5 ? 0x8a4a38 : 0xffffff);
+    if (w === 5) b.wall(-X, Z + .02, X, Z + .02, y1, H, 5, 7);
+    (o.sn || []).forEach(x => b.wall(x - 1.15, Z + .03, x + 1.15, Z + .03, y1, H, w, 1)); if (o.b.length === 2) b.wall(-.85, Z + .03, .85, Z + .03, y1, H, w, 1);
+    o.b.forEach(([c, bw]) => { const p = 1.25, q = .95, a = [[c - bw / 2, Z], [c - bw / 2 + q, Z + p], [c + bw / 2 - q, Z + p], [c + bw / 2, Z]], m = bw - 2 * q, bk = w === 5 ? 1 : w, yb = y1 - .25; b.wall(...a[0], ...a[1], y1, H, bk, 1); b.wall(...a[1], ...a[2], y1, H, bk, m > 4 ? 3 : m > 2.6 ? 2 : m > 2.1 ? 2 : 1); b.wall(...a[2], ...a[3], y1, H, bk, 1);
+      for (let i = 0; i < 3; i++) { b.wall(...a[i], ...a[i + 1], yb, y1, 0, 1, CR); } b.flat([a[0], a[1], a[2], a[3]], yb, 0, 0x8f887a, true);
+      if (lod === 0) for (let f = 1; f < o.f; f++) { const e = .14, B = [[a[0][0] - e, Z], [a[1][0] - e * .5, Z + p + e], [a[2][0] + e * .5, Z + p + e], [a[3][0] + e, Z]], y = y1 + f * VH - .16; for (let i = 0; i < 3; i++) b.wall(...B[i], ...B[i + 1], y, y + .24, 0, 1, CR); b.flat(B.map(q => q), y + .24, 0, CR); }
+      /* 簷口跟著凸窗轉折 */
+      const e = .62, B = [[a[0][0] - e, Z + e * .8], [a[1][0] - e * .5, Z + p + e], [a[2][0] + e * .5, Z + p + e], [a[3][0] + e, Z + e * .8]]; for (let i = 0; i < 3; i++) b.wall(...B[i], ...B[i + 1], H - .1, H + T, 4, 1, CR); b.flat([[B[0][0], Z - .4], ...B, [B[3][0], Z - .4]], H + T, 0, 0xb9b2a0); b.flat([[B[0][0], Z - .1], ...B, [B[3][0], Z - .1]], H - .1, 0, 0x7d7668, true); });
+    b.wall(-X, Z + .55, X, Z + .55, H - .1, H + T, 4, 1, CR); b.flat([[-X, Z - .4], [X, Z - .4], [X, Z + .55], [-X, Z + .55]], H + T, 0, 0xb9b2a0); b.flat([[-X, Z], [X, Z], [X, Z + .55], [-X, Z + .55]], H - .1, 0, 0x7d7668, true);
+    b.wall(-X, Z + .12, X, Z + .12, y1 - .35, y1, 0, 1, CR);
+  }
+  if (o.gb) { const h = H + T, r = h + 3.6, z0 = Z + .5; b.quad([[X, h - .2, z0], [X, h - .2, -Z], [0, r, -Z], [0, r, z0]], [[0, 0], [1, 0], [1, 1], [0, 1]], 6, 0, 0x6a5f57); b.quad([[-X, h - .2, -Z], [-X, h - .2, z0], [0, r, z0], [0, r, -Z]], [[0, 0], [1, 0], [1, 1], [0, 1]], 6, 0, 0x6a5f57); [1, -1].forEach(s => { const z = s > 0 ? Z + .1 : -Z, C = new THREE.Color(0xffffff); [[-X * s, h - .2], [X * s, h - .2], [0, r - .1]].forEach(([x, y]) => { b.p.push(x, y, z); b.n.push(0, 0, s); b.c.push(C.r, C.g, C.b); b.u.push(x, y); b.k.push(2, 0); }); }); if (lod === 0) { b.wall(-.8, Z + .14, .8, Z + .14, h + .2, h + 1.9, 1, 1); [1, -1].forEach(s => { const A = [s * X, h - .35], B = [0, r + .05]; b.quad(s > 0 ? [[B[0], B[1] - .4, z0 + .03], [A[0], A[1], z0 + .03], [A[0], A[1] + .42, z0 + .03], [B[0], B[1], z0 + .03]] : [[A[0], A[1], z0 + .03], [B[0], B[1] - .4, z0 + .03], [B[0], B[1], z0 + .03], [A[0], A[1] + .42, z0 + .03]], [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 0, CR); }); } }
+  else { b.flat([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], H + .4, 6, RF); if (lod === 0) { b.box(2.4, 1.9, 2.8, 2.2, H + .4, -2.6, 0xa39b8c); b.box(.8, 1.3, .8, -3.4, H + .4, -1.2, 0x8a4a38); b.box(1.6, .5, 1.2, -1, H + .4, 1.8, 0x8f9698); } if (o.tl && lod < 2) b.quad([[-X, H + T - .1, Z + .7], [X, H + T - .1, Z + .7], [X, H + T + .8, Z - .8], [-X, H + T + .8, Z - .8]], [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 0, 0x9c4f33); }
+  /* 防火梯：平台、欄杆、斜梯 */
+  if (o.fe && lod === 0) { const c = o.fe < 0 ? -3.3 : 0, iw = o.fe < 0 ? 2.7 : 2.2, I = 0xb7ae9c, z = Z + .55, d = 1.05; for (let f = 0; f < o.f; f++) { const y = VG + f * VH + .35; b.box(iw, .09, d, c, y, z, I); [.5, 1].forEach(h => { b.box(iw, .05, .05, c, y + h, z + d / 2, I); [-1, 1].forEach(s => b.box(.05, .05, d, c + s * iw / 2, y + h, z, I)); }); for (let i = 0; i <= 5; i++) b.box(.04, 1, .04, c - iw / 2 + i * iw / 5, y, z + d / 2, I); if (f < o.f - 1) { const s = f % 2 ? 1 : -1, x0 = c - s * iw * .34, x1 = c + s * iw * .34; for (const zz of [z + .1, z + .42]) b.quad([[x0, y + .05, zz], [x0 + .12, y, zz], [x1 + .12, y + VH, zz], [x1, y + VH + .05, zz]], [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 0, I), b.quad([[x0 + .12, y, zz], [x0, y + .05, zz], [x1, y + VH + .05, zz], [x1 + .12, y + VH, zz]], [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 0, I); } } }
+  return b.geo();
+};
+const GEO_VH = [0, 1, 2].map(l => SFK.map(o => sfHouse(o, l)));
+/* 米、奶油、灰褐為主，少數粉彩 */
+const SFC = [0xc9bb9c, 0xd8ccb2, 0xb8aa8e, 0xe0d6c2, 0xc4b8a4, 0xa99c86, 0xd2c3a6, 0xbfb6a6, 0xe4dccb, 0xcbbd9a, 0xaeb3ae, 0x9fb0b4, 0xb9b48e, 0xcfa892, 0xd9cfbd, 0x9c927f];
+const SFCP = [0x8fa9b5, 0xd9c98e, 0xa9bd9a, 0xd0a18c, 0xe0d6c2, 0xb7a8c0];
+
+/* ───── 街道設施 ───── */
+/* 停放的車：車身、車窗、輪子 */
+const GEO_PCAR = [0, 1].map(suv => { const b = new Bag(), v = [], w = .93, h = suv ? .95 : .82, r = suv ? 1.72 : 1.42, q = (A, B, C, D) => v.push(...A, ...B, ...C, ...A, ...C, ...D), sec = (st, wd) => { const s = []; for (let i = 0; i < st.length - 1; i++) { const [z, a, t, k] = st[i], [Z, A2, T, K] = st[i + 1], x = wd * k, X2 = wd * K; q([-x, t, z], [-X2, T, Z], [X2, T, Z], [x, t, z]); q([x, a, z], [x, t, z], [X2, T, Z], [X2, A2, Z]); q([-x, t, z], [-x, a, z], [-X2, A2, Z], [-X2, T, Z]); } const e = (n, f) => { const [z, a, t, k] = st[n], x = wd * k; f ? q([-x, a, z], [x, a, z], [x, t, z], [-x, t, z]) : q([x, a, z], [-x, a, z], [-x, t, z], [x, t, z]); }; e(0, 0); e(st.length - 1, 1); }, put = c => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.splice(0), 3)); g.computeVertexNormals(); b.add(g, c); };
+  sec([[-2.3, .38, .62, .86], [-2.1, .26, h - .1, .97], [-1, .24, h, 1], [1.4, .24, h + .03, 1], [2.1, .28, h, .97], [2.3, .42, h - .15, .9]], w); put(0xffffff); sec(suv ? [[-1.05, h - .05, h, .95], [-.45, h - .05, r - .04, .82], [1.75, h - .05, r - .04, .82], [2.15, h - .05, h, .92]] : [[-1.05, h - .05, h, .95], [-.3, h - .05, r - .04, .78], [.95, h - .05, r - .04, .78], [1.75, h - .05, h + .03, .92]], w); put(0x0b1116); b.box(1.42, .07, suv ? 2.15 : 1.25, 0xffffff, 0, r - .03, suv ? .65 : .32);
+  [-1, 1].forEach(s => { [-1.42, 1.38].forEach(z => { b.cyl(.34, .34, .22, 0x0d0e0f, s * .84, .34, z, 0, Math.PI / 2, 12); b.cyl(.19, .19, .24, 0xa9adb0, s * .85, .34, z, 0, Math.PI / 2, 8); }); b.box(.34, .15, .06, 0xf6f0d8, s * .62, .66, -2.27); b.box(.3, .16, .06, 0x9c1010, s * .66, .74, 2.28); }); return b.geo(); });
+/* 公車：灰白車身、紅色腰帶 */
+const GEO_SBUS = (() => { const b = new Bag(); b.box(2.55, 2.7, 11.6, 0xd8dadb, 0, 1.75, 0); b.box(2.58, .55, 11.64, 0xb4232c, 0, 2.95, 0); b.box(2.58, .5, 11.64, 0xb4232c, 0, .85, 0); b.box(2.6, 1.05, 10.6, 0x10181c, 0, 2.1, .1); b.box(2.3, 1.3, 11.7, 0x10181c, 0, 2.05, 0); for (let i = -3; i <= 3; i++) b.box(2.61, 1.05, .12, 0xd8dadb, 0, 2.1, i * 1.5); b.box(1.8, .35, 5, 0xc4c7c8, 0, 3.3, 1); [-1, 1].forEach(s => { [-3.6, 3.4].forEach(z => { b.cyl(.5, .5, .3, 0x101112, s * 1.15, .5, z, 0, Math.PI / 2, 14); }); b.box(.4, .2, .06, 0xfff4d8, s * .9, .95, -5.84); }); return b.geo(); })();
+/* 纜車：酒紅車身、金色飾線、奶油色天窗車頂、兩側開放座位 */
+const GEO_CABLE = (() => { const b = new Bag(), R = 0x6e1417, G = 0xc9962f, W = 0x8a5a2c, K = 0x101418, C = 0xcdbf9a; b.box(2.3, .3, 8.6, 0x23201c, 0, .55, 0); b.box(3, .12, 7.4, 0x3a2f25, 0, .5, 0);
+  b.box(2.25, 1.05, 4.2, R, 0, 1.2, 2); b.box(2.28, .09, 4.24, G, 0, 1.66, 2); b.box(2.28, .07, 4.24, G, 0, .86, 2); b.box(2.18, 1.05, 4.1, K, 0, 2.2, 2); for (let i = 0; i <= 4; i++) [-1, 1].forEach(s => b.box(.1, 1.05, .14, W, s * 1.1, 2.2, i * 1.02)); b.box(2.28, .22, 4.3, W, 0, 2.78, 2);
+  b.box(2.2, 1.1, .14, R, 0, 1.22, -4.1); b.box(2.24, .08, .18, G, 0, 1.72, -4.1); b.box(1.96, .06, .2, G, 0, .8, -4.1); for (let i = -1; i <= 1; i++) { b.box(.56, .85, .08, K, i * .7, 2.24, -4.12); b.box(.62, .07, .12, G, i * .7, 2.68, -4.12); } [-1.05, -.35, .35, 1.05].forEach(x => b.box(.1, 1.05, .14, W, x, 2.22, -4.1)); b.cyl(.17, .17, .12, 0xfff3cf, 0, 1.3, -4.2, Math.PI / 2, 0, 14); b.box(.62, .5, .05, 0xd9b04a, -.62, 1.25, -4.2); b.box(.62, .5, .05, 0xd9c99a, .62, 1.25, -4.2);
+  b.box(2.2, 1.1, .14, R, 0, 1.22, 4.14); for (let i = -1; i <= 1; i++) b.box(.56, .85, .1, K, i * .7, 2.24, 4.16);
+  [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) b.cyl(.035, .035, 2.4, G, s * 1.22, 1.75, -3.9 + i * .92, 0, 0, 6); b.box(.45, .1, 3.7, W, s * .62, 1.05, -2.1); b.box(.08, .6, 3.7, W, s * .4, 1.38, -2.1); [-3.2, -2.3, -1.3, -.6].forEach((z, i) => { const c = [0x2f4a6b, 0x7a2f2a, 0x3b3f42, 0xc9b48a][(i + (s > 0 ? 2 : 0)) % 4]; b.box(.34, .62, .3, c, s * .72, 1.42, z); b.add(new THREE.SphereGeometry(.14, 8, 6), 0xc99a78, new THREE.Matrix4().makeTranslation(s * .72, 1.88, z)); }); });
+  b.box(2.7, .14, 8.9, C, 0, 2.98, 0); b.box(2.76, .12, 9, 0x5a1214, 0, 2.88, 0); b.box(1.5, .34, 7.6, W, 0, 3.2, 0); b.box(1.52, .18, 7.2, K, 0, 3.2, 0); for (let i = -4; i <= 4; i++) b.box(1.56, .2, .1, C, 0, 3.2, i * .85); b.box(1.75, .1, 7.9, C, 0, 3.42, 0); return b.geo(); })();
+/* 街燈與電車線桿 */
+const GEO_POLE = (() => { const b = new Bag(), c = 0x8b8778; b.cyl(.12, .17, 9.6, c, 0, 4.8, 0, 0, 0, 8); b.cyl(.2, .22, 2.4, 0x2c4238, 0, 1.2, 0, 0, 0, 8); b.rod(new V3(0, 8.7, 0), new V3(0, 9.5, 1.5), .06, c, 5); b.rod(new V3(0, 9.5, 1.5), new V3(0, 9.6, 2.7), .05, c, 5); b.box(.3, .14, .8, 0xc9c6ba, 0, 9.58, 3); b.box(.5, .7, .05, 0xb8b6ae, 0, 5, .2); return b.geo(); })();
+const MAT_PCAR = MAT_CAR.clone(), MAT_MAN2 = MAT_V.clone();
+const SFCITY_GEO = [...GEO_VH.flat(), ...GEO_PCAR, GEO_SBUS, GEO_CABLE, GEO_POLE];
+
+/* ───── 金融區大樓：外牆沿用紐約的石造、磚造、玻璃、橫帶、立柱材質，依實際比例縮小 ───── */
+function sfTowers(f) {
+  const K = 3.7, ch = new Map(), rand = rng(77), roofs = ROOF.map(() => []), C = new THREE.Color, pick = a => a[rand() * a.length | 0], PAL = [[0x94866d, 0xa0937b, 0x857a66, 0x8d8576], [0x6b4a3e, 0x7a5a4a, 0x5f453b], [0x4a6474, 0x3f5260, 0x5f7c88, 0x39454e], [0x8a877d, 0x777874, 0x99948a], [0xa49a8a, 0x6c6f70, 0x8d8272], [0xa19c8f, 0x908b7f, 0x7f8383]];
+  const prism = (p, y0, y1, g0, st, col, sd) => { if (pArea(p) < 0) p = p.slice().reverse(); const k = Math.round(p[0][0] / 600) * 999 + Math.round(p[0][1] / 600); if (!ch.has(k)) ch.set(k, { p: [], n: [], c: [], F: [], G: [] }); const B = ch.get(k); C.set(col); const V = (x, y, z, n, u, w, t) => { B.p.push(x, y, z); B.n.push(...n); B.c.push(C.r, C.g, C.b); B.F.push(u * K, (y - g0) * K, st, Math.round(sd * 498) / 499); B.G.push(w * K, t); };
+    p.forEach((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .3) return; const n = [(b[1] - a[1]) / l, 0, -(b[0] - a[0]) / l]; V(a[0], y0, a[1], n, 0, l, 0); V(a[0], y1, a[1], n, 0, l, 0); V(b[0], y1, b[1], n, l, l, 0); V(a[0], y0, a[1], n, 0, l, 0); V(b[0], y1, b[1], n, l, l, 0); V(b[0], y0, b[1], n, l, l, 0); }); for (let i = 1; i < p.length - 1; i++) [p[0], p[i + 1], p[i]].forEach(q => V(q[0], y1, q[1], [0, 1, 0], 0, 1, 1)); };
+  const R4 = (x, z, w, d, ry, ch = 0) => { const c = Math.cos(ry), s = Math.sin(ry), a = w / 2, b = d / 2, q = ch ? [[-a + ch, -b], [a - ch, -b], [a, -b + ch], [a, b - ch], [a - ch, b], [-a + ch, b], [-a, b - ch], [-a, -b + ch]] : [[-a, -b], [a, -b], [a, b], [-a, b]]; return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
+  return { put(x, z, w, d, h, ry, st = null, col = null) {
+      const q = R4(x, z, w, d, ry); let g0 = 1e9; q.forEach(p => g0 = Math.min(g0, f.base(p[0], p[1]))); g0 = Math.max(g0, SF.SEA + 2); if (st == null) { const r = rand(); st = h > 95 ? r < .3 ? 5 : r < .5 ? 2 : r < .68 ? 3 : r < .85 ? 0 : 4 : r < .42 ? 0 : r < .62 ? 1 : r < .78 ? 3 : r < .9 ? 5 : 2; } col ??= pick(PAL[st]); const sd = rand(), tr = new THREE.Color(col).multiplyScalar(st === 1 ? 1.5 : 1.12).getHex(), rim = (p, y, o = .5, t = 1.2, c = tr) => { const m = pMid(p), e = p.map(v => { const dx = v[0] - m[0], dz = v[1] - m[1], l = Math.hypot(dx, dz); return [v[0] + dx / l * o, v[1] + dz / l * o]; }); prism(e, y, y + t, g0, 9, c, 0); };
+      let top; if (h > 60 && (st < 2 || st > 3)) { const cut = st > 3 ? [[1, .86, 0], [.86, .95, 0], [.68, 1, 0]] : [[1, .62, 0], [.82, .84, 0], [.62, 1, 0]]; let y = g0 - 5; cut.forEach(([k, e]) => { top = R4(x, z, w * k, d * k, ry, st > 3 ? w * k * .12 : 0); prism(top, y, g0 + h * e, g0, st, col, sd); rim(top, g0 + h * e - .4); y = g0 + h * e; }); if (st < 2 && h > 90 && rand() < .5) { const c = R4(x, z, w * .4, d * .4, ry); prism(c, y, y + 7, g0, 9, tr, sd); const a = pMid(c); prism(R4(a[0], a[1], w * .16, d * .16, ry), y + 7, y + 18, g0, 9, 0x5d7a74, 0); } }
+      else { top = R4(x, z, w, d, ry, st === 2 && h > 80 ? 3 : 0); prism(top, g0 - 5, g0 + h, g0, st, col, sd); rim(top, g0 + h - .3, st < 2 ? .7 : .2, st < 2 ? 1.5 : 1.1); if (st > 1 && h > 60) { const c = R4(x, z, w * .55, d * .55, ry); prism(c, g0 + h, g0 + h + 6, g0, 9, 0x7c7f80, 0); } }
+      if (st < 2) rim(R4(x, z, w, d, ry), g0 + 6.8, .4, .5); const n = w > 22 ? 4 : 2; for (let i = 0; i < n; i++) { const u = (rand() - .5) * w * .4, v = (rand() - .5) * d * .4; if (h > 60) break; roofs[rand() * 6 | 0].push([x + u, g0 + h + .8, z + v, .26, ry]); } f.block(x, z, Math.min(w, d) * .42, g0 + h); return g0;
+    }, flush(add) { ch.forEach(B => { const q = new THREE.BufferGeometry(), S = (n, a, k) => q.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); S('position', B.p, 3); S('normal', B.n, 3); S('color', B.c, 3); S('aF', B.F, 4); S('aG', B.G, 2); add(q, MAT_FAC); }); }, roofs };
+}
+
+/* ───── 沿線街道：市場街與金融區內街的停車、路樹、線桿、電線、行人、纜車與公車 ───── */
+const SFST = [{ a: [-425, -3098], b: [-1505, -1724], w: 1 }, { a: [-750, -2700], b: [-750, -3640], w: 0 }].map(o => { const l = Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]); return { ...o, l, u: [(o.b[0] - o.a[0]) / l, (o.b[1] - o.a[1]) / l] }; });
+function sfStreets(W, inst, rand, big) {
+  const { f, g } = W, cars = [[], []], trees = [], poles = [], men = [], wire = new Bag(), CC = [0xe8e8e4, 0x1b1e21, 0x8e9498, 0x4b5156, 0xb9bdc0, 0x6b1a18, 0x24405e, 0x3a4a3c, 0xc9c0ac];
+  SFST.forEach((o, si) => { const [ux, uz] = o.u, nx = -uz, nz = ux, at = (t, m) => [o.a[0] + ux * t + nx * m, o.a[1] + uz * t + nz * m], ry = Math.atan2(-ux, -uz), pit = t => { const p = at(t - 3, 0), q = at(t + 3, 0); return Math.atan2(f.base(...q) - f.base(...p), 6); }, wd = o.w ? 1 : .62, ok = (x, z) => !big(x, z, 1);
+    for (let t = 16; t < o.l - 10; t += 6.1) { const x = t % 120; if (x < 12) continue; [-1, 1].forEach(s => { if (rand() < .16) return; const [X, Z] = at(t, s * (o.w ? 10.6 : 5.6)); if (!ok(X, Z)) return; cars[rand() < .42 ? 1 : 0].push([X, f.base(X, Z) + .06, Z, 1.06, ry + (s > 0 ? 0 : Math.PI), CC[rand() * CC.length | 0], pit(t) * (s > 0 ? 1 : -1)]); }); }
+    for (let t = 20; t < o.l - 10; t += 13) [-1, 1].forEach(s => { if (t % 120 < 10 || rand() < .14) return; const [X, Z] = at(t + rand() * 2, s * (o.w ? 14 : 8.8)); if (ok(X, Z)) trees.push([X, f.base(X, Z) - .1, Z, .95 + rand() * .5, rand() * 6]); });
+    const H = 8.6; let pv = null; for (let t = 12; t < o.l; t += 32) { const c = at(t, 0), P = [-1, 1].map(s => at(t, s * (o.w ? 13 : 8.2))), y = P.map(p => f.base(...p)); P.forEach((p, i) => ok(...p) && poles.push([p[0], y[i], p[1], 1, ry + (i ? -1 : 1) * Math.PI / 2 * (o.w ? 1 : 1)])); wire.rod(new V3(P[0][0], y[0] + 9, P[0][1]), new V3(P[1][0], y[1] + 9, P[1][1]), .035, 0x1c1e20, 4); const y0 = f.base(...c) + H + .3, q = [-3.1, -2.2, 2.2, 3.1].map(m => { const p = at(t, m * wd); return new V3(p[0], y0, p[1]); }); if (pv) q.forEach((v, i) => wire.rod(pv[i], v, .03, 0x1c1e20, 3)); pv = q; }
+    for (let i = 0; i < (LITE ? 60 : 190) * o.l / 1700; i++) { const s = rand() < .5 ? -1 : 1, [X, Z] = at(rand() * o.l, s * ((o.w ? 15 : 9.6) + rand() * 1.8)); if (ok(X, Z)) men.push([X, f.base(X, Z) + .08, Z, .27, ry + (rand() < .5 ? 0 : Math.PI), [0x2f3f56, 0x7a2f2a, 0x2a2c2e, 0x6b6f60, 0xb9a88c, 0x3f5f4a][rand() * 6 | 0]]); }
+  });
+  cars.forEach((l, i) => inst(GEO_PCAR[i], MAT_PCAR, l, () => 0xffffff, 0, LITE ? 320 : 620, !LITE, 240)); inst(GEO_CTREE, MAT_CT2, trees, () => [0x4a6a2c, 0x3c5a26, 0x587536, 0x2f4d22][rand() * 4 | 0], 0, LITE ? 260 : 420, !LITE, 240); inst(GEO_FAR[1], MAT_TREE, trees, () => [0x35502a, 0x2c4524, 0x45602c][rand() * 3 | 0], LITE ? 260 : 420, 2200, false, 240); inst(GEO_POLE, MAT_V, poles, null, 0, 1300, !LITE, 400); inst(GEO_MAN, MAT_MAN2, men, () => 0xffffff, 0, 420, false, 300); const wm = new THREE.Mesh(wire.geo(), MAT_V); g.add(wm);
+  /* 行駛中的纜車、公車與汽車；第三條是諾布山的纜車線（貼著街道坡度） */
+  const lines = [...SFST.map(o => ({ a: o.a, u: o.u, l: o.l })), { a: [-1080, -3344], u: [-1, 0], l: 900 }, { a: [-1350, -2736], u: [0, -1], l: 1300 }], M = new THREE.Matrix4, q = new THREE.Quaternion, E = new THREE.Euler(0, 0, 0, 'YXZ'), p = new V3, sc = new V3, mover = (geo, mat, defs, cols) => { const im = new THREE.InstancedMesh(geo, mat, defs.length); defs.forEach((_, i) => im.setColorAt(i, new THREE.Color(cols ? cols[i % cols.length] : 0xffffff))); im.frustumCulled = false; im.castShadow = !LITE; im.receiveShadow = true; g.add(im); W.tick.push((dt, t) => { if (Math.hypot(cam.position.x + 950, cam.position.z + 2700) > 2400) { im.visible = false; return; } im.visible = true; defs.forEach(([li, off, dir, v, m, s], i) => { const L = lines[li], u = (off + t * v) % L.l, a = dir > 0 ? u : L.l - u, x = L.a[0] + L.u[0] * a - L.u[1] * m * dir, z = L.a[1] + L.u[1] * a + L.u[0] * m * dir, X = L.u[0] * dir, Z = L.u[1] * dir, y = f.base(x, z), y1 = f.base(x + X * 4, z + Z * 4), y0 = f.base(x - X * 4, z - Z * 4); im.setMatrixAt(i, M.compose(p.set(x, (y + y0 + y1) / 3 + .08, z), q.setFromEuler(E.set(Math.atan2(y1 - y0, 8), Math.atan2(-X, -Z), 0)), sc.setScalar(s))); }); im.instanceMatrix.needsUpdate = true; }); };
+  const D = (n, li, v, m, s) => [...Array(n)].map((_, i) => [li, (i + rand() * .6) * lines[li].l / n, i % 2 ? 1 : -1, v, m, s]); mover(GEO_CABLE, MAT_VI, [...D(8, 0, 5.2, 2.65, 1.18), ...D(4, 1, 4.6, 1.6, 1.12), ...D(5, 2, 4.6, 1.7, 1.18), ...D(6, 3, 4.6, 1.7, 1.18)]); mover(GEO_SBUS, MAT_VI, [...D(6, 0, 8, 7, 1.05)]); mover(GEO_PCAR[0], MAT_PCAR, [...D(LITE ? 14 : 34, 0, 11, 6.9, 1.06), ...D(LITE ? 6 : 14, 1, 8, 1.7, 1.06)], CC); mover(GEO_PCAR[1], MAT_PCAR, D(LITE ? 8 : 18, 0, 9.4, 7, 1.06), CC);
+}
+const MAT_CT2 = MAT_CT.clone(); MAT_CT2.onBeforeCompile = MAT_CT.onBeforeCompile;
