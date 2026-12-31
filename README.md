@@ -6,6 +6,8 @@
 
 **日本語版：https://hh81776.github.io/Pilot-training-flight/ja/**
 
+**English version: https://hh81776.github.io/Pilot-training-flight/en/**
+
 ![遊戲畫面](preview.jpg)
 
 - **飛機（十三架）：** C-119、A-10 攻擊機、A-6、F-4、F-14、HC-130 救難機、水上飛機、救火飛機、零式戰鬥機、P-51 野馬、F-86、西斯納、DHC-6 雙水獺
