@@ -20,7 +20,7 @@ const LD = { tx: 0, tz: 0, sg: [1, 1], wx: 0, wz: 0, spd: 0, rev: false, pts: nu
   /* 踩舵提示 */
   tip(agl) {
     if (auto || !XW() || run.dead || CV.on && S.ground) return ''; const f = W.f, c = Math.cos(S.yaw) < 0 ? -1 : 1, d = S.ground && !run.air;
-    if (S.ground) { if (S.V < 5) { if (!d) return ''; const [v, a, b] = LD.side(1); return `${a}横風 ${Math.round(v * 1.944)} ノット　加速中は${b}ラダー（${LD.key(b)}）`; } const px = (S.x - (run.air ? f.endX : 0) + (-Math.sin(S.yaw) * S.V) * 1.5) * c; if (Math.abs(px) < 5) return ''; const s = px > 0 ? '左' : '右'; return `機体が${px > 0 ? '右' : '左'}へずれています　${s}ラダー（${LD.key(s)}）`; }
+    if (S.ground) { if (S.V < 5) { if (!d) return ''; const [v, a, b] = LD.side(1); return `${a}横風 ${Math.round(v * 1.944)} ノット　加速中は${a}ラダー（${LD.key(a)}）`; } const px = (S.x - (run.air ? f.endX : 0) + (-Math.sin(S.yaw) * S.V) * 1.5) * c; if (Math.abs(px) < 5) return ''; const s = px > 0 ? '左' : '右'; return `機体が${px > 0 ? '右' : '左'}へずれています　${s}ラダー（${LD.key(s)}）`; }
     if (run.air && agl < 9 && LD.k(S.z) > .5 && f.onRunway(S.x, S.z) === 2 && S.vy < .5) { const e = S.yaw + S.slip - LD.rw(); if (Math.abs(e) > .06) { const s = e > 0 ? '右' : '左'; return `${s}ラダーで機首をまっすぐに（${LD.key(s)}）`; } } return '';
   },
   last() { if (W.R.tour) return run && TR.landing() ? 1e9 : -1e9; return W.f.stops[W.f.stops.length - 1].z; },
