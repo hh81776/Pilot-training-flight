@@ -24,6 +24,7 @@ function buildPlane(D, paint) {
   const root = new THREE.Group(), M = new THREE.Group(); root.add(M); const X = D.ext, turbo = D.id === '208';
   /* 機身站位：s(離機鼻), 半寬, 底, 頂, 方圓度 */
   const st = [[.2, .24, -.3, .2, 2], [.27, .44, -.46, .31, 2.4], [.55, .52, -.57, .38, 2.7], [1.1, .555, -.64, .45, 3], [1.62, .57, -.67, .5, 3], [1.72, .57, -.67, .56, 3], [2.1, .575, -.68, .84, 3.1], [2.4, .58, -.68, 1.01, 3.3], [2.75, .58, -.68, 1.05, 3.5], [3.6 + X, .57, -.66, 1.05, 3.4], [4.15 + X, .53, -.58, .98, 3], [4.7 + X, .45, -.46, .76, 2.6], [5.2 + X, .37, -.35, .58, 2.3], [6.2 + X, .25, -.17, .44, 2.1], [7.3 + X, .13, .02, .36, 2], [8.05 + X, .05, .14, .31, 2]];
+  if (D.ces) { st[0] = [.2, .4, -.4, .25, 2.5]; st[1] = [.245, .462, -.465, .32, 2.6]; } /* 機鼻正面較平，放得下兩個進氣口 */
   const LEN = 8.05 + X, at = s => { let i = 0; while (i < st.length - 2 && st[i + 1][0] < s) i++; const a = st[i], b = st[i + 1], t = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a.map((v, k) => lerp(v, b[k], t)); };
   const NR = 44, ss = []; for (let i = 0; i < st.length - 1; i++) { const k = i > 8 ? 3 : 2; for (let q = 0; q < k; q++)ss.push(lerp(st[i][0], st[i + 1][0], q / k)); } ss.push(LEN);
   const CG = 3.05 + X * .4, Z = s => s - CG, rings = ss.map(s => { const [, w, b, t, n] = at(s), cy = (b + t) / 2, h = (t - b) / 2, r = []; for (let j = 0; j < NR; j++) { const a = j / NR * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); r.push(new V3(w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), cy + h * Math.sign(q) * Math.pow(Math.abs(q), 2 / n), Z(s))); } return r; });
@@ -31,19 +32,21 @@ function buildPlane(D, paint) {
   const CW = 2048, CH = 1024, sx = s => s / LEN * CW, th = (s, y) => { const [, , b, t, n] = at(s), v = clamp((y - (b + t) / 2) / ((t - b) / 2), -1, 1); return Math.sign(v) * Math.asin(Math.pow(Math.abs(v), n / 2)); };
   const cy = (s, y, L) => { let a = th(s, y); if (L) a = Math.PI - a; if (a < 0) a += Math.PI * 2; return a / (Math.PI * 2) * CH; };
   const paintTex = rough => canvasTex(CW, CH, (g) => {
-    const poly = (pts, fill, L) => { g.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; for (let k = 0; k < 12; k++) { const s = lerp(p[0], q[0], k / 12), y = lerp(p[1], q[1], k / 12); let Y = cy(s, y, L); if (!L && Y > CH * .6) Y -= CH; i + k ? g.lineTo(sx(s), Y) : g.moveTo(sx(s), Y); } }); g.closePath(); g.fillStyle = fill; g.fill(); };
+    const poly = (pts, fill, L) => { g.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; for (let k = 0; k < 12; k++) { const s = lerp(p[0], q[0], k / 12), y = lerp(p[1], q[1], k / 12); let Y = cy(s, y, L); if (!L && Y > CH * .6) Y -= CH; i + k ? g.lineTo(sx(s), Y) : g.moveTo(sx(s), Y); } }); g.closePath(); if (D.ces) { g.lineWidth = 15; g.lineJoin = 'round'; g.strokeStyle = '#00f'; g.stroke(); } g.fillStyle = fill; g.fill(); };
     const both = (pts, c) => { poly(pts, c, 0); poly(pts, c, 1); if (pts.some(p => p[1] < -.05)) { g.save(); g.translate(0, CH); poly(pts, c, 0); g.restore(); } };
-    const c = rough ? '#4a4a4a' : paint; g.fillStyle = rough ? '#4a4a4a' : '#f4f0e6'; g.fillRect(0, 0, CW, CH);
-    if (!rough) {
+    const c = rough ? '#4a4a4a' : paint; g.fillStyle = D.ces ? '#000' : rough ? '#4a4a4a' : '#f4f0e6'; g.fillRect(0, 0, CW, CH);
+    if (D.ces) { /* 西斯納：這張圖只當遮罩，紅＝玻璃、綠＝機號、藍＝窗框膠條；烤漆在 cessna.js 的著色器裡算 */
+      g.globalCompositeOperation = 'source-over'; g.font = '700 74px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#0f0'; [1, 0].forEach(L => { let y = cy(5.5, .25, L); if (!L && y > CH * .6) y -= CH; g.save(); g.translate(sx(5.5), y); if (!L) g.rotate(Math.PI); g.scale(1, 1.25); g.fillText(D.reg, 0, 0); g.restore(); });
+    } else if (!rough) {
       both([[.15, .12], [1.6, .2], [4.6 + X, .2], [LEN, .42], [LEN, .25], [4.9 + X, -.02], [1.4, -.12], [.15, -.2]], c); both([[.15, -.24], [1.4, -.17], [4.9 + X, -.07], [LEN, .2], [LEN, .17], [4.9 + X, -.12], [1.4, -.23], [.15, -.3]], '#d9a24a');
       g.strokeStyle = 'rgba(40,40,40,.35)'; g.lineWidth = 2; const ln = (pts, L) => { g.beginPath(); pts.forEach(([s, y], i) => { let Y = cy(s, y, L); if (!L && Y > CH * .6) Y -= CH; i ? g.lineTo(sx(s), Y) : g.moveTo(sx(s), Y); }); g.stroke(); };[0, 1].forEach(L => { ln([[2.42, .95], [2.42, .4], [2.42, 0]], L); ln([[3.32, .95], [3.32, .4], [3.32, 0]], L); ln([[1.6, .45], [1.6, .2], [1.6, 0]], L); });[2.42, 3.32].forEach(s => { g.strokeRect(sx(2.42), CH * .955, sx(3.32) - sx(2.42), 0); });
       g.fillStyle = '#30363a'; const ty = cy(5.65 + X, .165, 1); g.font = '700 42px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.save(); g.translate(sx(5.65 + X), ty); g.scale(.9, 1.5); g.fillText(D.reg, 0, 0); g.restore(); let y0 = cy(5.65 + X, .165, 0); g.save(); g.translate(sx(5.65 + X), y0 > CH * .6 ? y0 - CH : y0); g.rotate(Math.PI); g.scale(.9, 1.5); g.fillText(D.reg, 0, 0); g.restore();
     }
-    const gl = rough ? '#0b0b0b' : '#16262e', fr = rough ? '#555' : '#e9e4d8';
+    const gl = D.ces ? '#f00' : rough ? '#0b0b0b' : '#16262e', fr = rough ? '#555' : '#e9e4d8';
     const wins = turbo ? [[2.0, 2.72], [2.86, 3.42], [3.56, 4.06], [4.2, 4.7], [4.84, 5.3]] : [[2.02, 2.36], [2.48, 3.26], [3.4 + X, 4.0 + X]]; wins.forEach(([a, b], i) => { const o = .43, t = .9; both(i === 0 ? [[a - .13, o], [b, o], [b, t], [a + .22, t - .16]] : i === wins.length - 1 && !turbo ? [[a, o], [b + .16, o + .06], [b - .02, t - .06], [a, t]] : [[a, o], [b, o], [b, t], [a, t]], gl); });
-    const deg = a => a / 360 * CH; const wind = (s1, s2, a1, a2, b1, b2) => { g.beginPath(); g.moveTo(sx(s1), deg(a1)); g.lineTo(sx(s2), deg(b1)); g.lineTo(sx(s2), deg(b2)); g.lineTo(sx(s1), deg(a2)); g.fillStyle = gl; g.fill(); };
+    const deg = a => a / 360 * CH; const wind = (s1, s2, a1, a2, b1, b2) => { g.beginPath(); g.moveTo(sx(s1), deg(a1)); g.lineTo(sx(s2), deg(b1)); g.lineTo(sx(s2), deg(b2)); g.lineTo(sx(s1), deg(a2)); g.closePath(); if (D.ces) { g.lineWidth = 15; g.strokeStyle = '#00f'; g.stroke(); } g.fillStyle = gl; g.fill(); };
     wind(1.7, 2.38, 22, 88.4, 47, 88.4); wind(1.7, 2.38, 91.6, 158, 91.6, 133); wind(4.16 + X, 4.82 + X, 42, 138, 30, 150);
-    if (!rough) { g.fillStyle = 'rgba(190,215,225,.16)'; g.fillRect(sx(1.8), deg(60), sx(.5), 14); g.fillStyle = '#1b1d1f'; g.fillRect(sx(.2), deg(0), sx(.1), CH); }
+    if (!rough && !D.ces) { g.fillStyle = 'rgba(190,215,225,.16)'; g.fillRect(sx(1.8), deg(60), sx(.5), 14); g.fillStyle = '#1b1d1f'; g.fillRect(sx(.2), deg(0), sx(.1), CH); }
   });
   const bodyM = new THREE.MeshStandardMaterial({ map: paintTex(0), roughnessMap: paintTex(1), roughness: 1, metalness: .06, envMapIntensity: 1 }); bodyM.map.flipY = bodyM.roughnessMap.flipY = false; bodyM.roughnessMap.encoding = THREE.LinearEncoding;
   const white = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: .32, metalness: .05 }), pm = new THREE.MeshStandardMaterial({ color: paint, roughness: .32, metalness: .08 }), dark = new THREE.MeshStandardMaterial({ color: 0x1d2022, roughness: .75 }), metal = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: .28, metalness: .85 });
