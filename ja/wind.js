@@ -2,7 +2,7 @@
 /* 側風：強度可在「起降練習」與暫停畫面選擇；無風時沒有側風 */
 const XWN = ['なし', '弱', '中', '強'], XW = () => save.wind ? save.xw ?? 2 : 0;
 /* 各級側風（公尺／秒）；颱風裡更強 */
-const XWV = () => W && W.R.storm ? [0, 5.2, 8.2, 11.3] : [0, 3, 5.2, 7.7];
+const XWV = () => W && W.R.cv ? [0, .8, 1.6, 2.8] : W && W.R.storm ? [0, 5.2, 8.2, 11.3] : [0, 3, 5.2, 7.7];
 const LD = { tx: 0, tz: 0, sg: [1, 1], wx: 0, wz: 0, spd: 0, rev: false, pts: null, i: 0, told: false, meshes: [],
   /* 抽風向：一半機率迎面、一半機率從背後，再帶一點側風 */
   roll() { const s = [.4, 4.2, 6.6, 8.8][save.wind] * (save.wind ? .88 + Math.random() * .24 : 1), a = (Math.random() - .5) * .66; LD.rev = !W.R.tour && save.wind > 0 && Math.random() < .5; const d = LD.rev ? -1 : 1; LD.sg = [Math.random() < .5 ? -1 : 1, Math.random() < .5 ? -1 : 1]; LD.a0 = [Math.sin(a) * s, Math.cos(a) * s * d]; LD.cross(); LD.pts = null; LD.told = false; },
@@ -19,7 +19,7 @@ const LD = { tx: 0, tz: 0, sg: [1, 1], wx: 0, wz: 0, spd: 0, rev: false, pts: nu
   key(s) { return LITE || document.body.classList.contains('touch') ? `左スティック ${s}` : `${s === '左' ? 'Q' : 'E'} キー`; },
   /* 踩舵提示 */
   tip(agl) {
-    if (auto || !XW() || run.dead) return ''; const f = W.f, c = Math.cos(S.yaw) < 0 ? -1 : 1, d = S.ground && !run.air;
+    if (auto || !XW() || run.dead || CV.on && S.ground) return ''; const f = W.f, c = Math.cos(S.yaw) < 0 ? -1 : 1, d = S.ground && !run.air;
     if (S.ground) { if (S.V < 5) { if (!d) return ''; const [v, a, b] = LD.side(1); return `${a}横風 ${Math.round(v * 1.944)} ノット　加速中は${b}ラダー（${LD.key(b)}）`; } const px = (S.x - (run.air ? f.endX : 0) + (-Math.sin(S.yaw) * S.V) * 1.5) * c; if (Math.abs(px) < 5) return ''; const s = px > 0 ? '左' : '右'; return `機体が${px > 0 ? '右' : '左'}へずれています　${s}ラダー（${LD.key(s)}）`; }
     if (run.air && agl < 9 && LD.k(S.z) > .5 && f.onRunway(S.x, S.z) === 2 && S.vy < .5) { const e = S.yaw + S.slip - LD.rw(); if (Math.abs(e) > .06) { const s = e > 0 ? '右' : '左'; return `${s}ラダーで機首をまっすぐに（${LD.key(s)}）`; } } return '';
   },

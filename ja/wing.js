@@ -23,24 +23,25 @@ en: {
 const WL = { ja: 'ja', en: 'en' }[document.documentElement.lang] || 'zh', WX = WT[WL];
 
 /* ───── 無線電：預錄英語人聲＋電波雜訊 ───── */
-const VSRC = (document.currentScript ? document.currentScript.src : 'wing.js').replace('wing.js', 'voice.js');
+const VCV =
+  (document.currentScript ? document.currentScript.src : 'wing.js').replace('wing.js', 'voice2.js'), VSRC = (document.currentScript ? document.currentScript.src : 'wing.js').replace('wing.js', 'voice.js');
 const RD = {
   q: [], cur: null, gap: 0, log: [], lv: {}, B: {}, t0: 0,
   /* 語音檔較大，選了戰術編隊才載入 */
-  load() { if (RD.ld || window.VOX) return; RD.ld = 1; const s = document.createElement('script'); s.src = VSRC; s.onerror = () => { RD.ld = 0; }; document.head.append(s); },
+load(cv) { const k = cv ? 'l2' : 'ld'; if (RD[k]) return; RD[k] = 1; const s = document.createElement('script'); s.src = cv ? VCV : VSRC; s.onerror = () => { RD[k] = 0; }; document.head.append(s); },
   line(who, key, k) { let K = k && VL[key + '_' + k] ? key + '_' + k : key, a = (VL[K] || {})[who]; if (!a) return { id: '', en: '' }; const c = K + who; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === RD.lv[c]) i = (i + 1) % a.length; RD.lv[c] = i; return { id: `${K}.${who}.${i}`, en: a[i] }; },
-  call(who, key, arg, pr = 1, k) { if (!WG.on) return; if (pr < 1 && (RD.q.length || RD.cur)) return; if (RD.q.length > 3) { const i = RD.q.findIndex(m => m.pr < 2); if (i < 0) return; RD.q.splice(i, 1); } const l = RD.line(who, key, k); RD.q.push({ who, id: l.id, en: l.en, tx: WL === 'en' ? l.en : WX[key](WX.n[who], arg), pr, at: time }); if (l.id) RD.buf(l.id); },
+  call(who, key, arg, pr = 1, k) { if (!WG.on && !CV.on) return; if (pr < 1 && (RD.q.length || RD.cur)) return; if (RD.q.length > 3) { const i = RD.q.findIndex(m => m.pr < 2); if (i < 0) return; RD.q.splice(i, 1); } const l = RD.line(who, key, k); RD.q.push({ who, id: l.id, en: l.en, tx: l.en, pr, at: time }); if (l.id) RD.buf(l.id); },
   buf(id) { if (!AC || !window.VOX || !VOX[id] || RD.B[id]) return; const s = atob(VOX[id]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); RD.B[id] = 1; try { AC.decodeAudioData(u.buffer, b => { RD.B[id] = b; }, () => { RD.B[id] = 2; }); } catch (e) { RD.B[id] = 2; } },
   noise() { if (!snd.nb) { const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; snd.nb = b; } return snd.nb; },
   click(up) { if (!AC || !save.sound) return; const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime; n.buffer = RD.noise(); f.type = 'bandpass'; f.frequency.value = up ? 2300 : 1500; f.Q.value = .8; g.gain.setValueAtTime(up ? .16 : .22, t); g.gain.exponentialRampToValueAtTime(.001, t + (up ? .07 : .16)); n.connect(f); f.connect(g); g.connect(AC.destination); n.start(t, Math.random()); n.stop(t + .25); },
-  bed(on) { if (!AC) return; if (!RD.bg) { const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = RD.noise(); n.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(AC.destination); n.start(); RD.bg = g; } const t = AC.currentTime; RD.bg.gain.setTargetAtTime(on && save.sound ? .012 : 0, t, .02); if (snd.m) snd.m.gain.setTargetAtTime(on && save.sound ? .2 : .5, t, .08); },
+  bed(on) { if (!AC) return; if (!RD.bg) { const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = RD.noise(); n.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(AC.destination); n.start(); RD.bg = g; } const t = AC.currentTime; RD.bg.gain.setTargetAtTime(on && save.sound ? .012 : 0, t, .02); if (snd.m) snd.m.gain.setTargetAtTime(on && save.sound ? .36 : .8, t, .08); },
   /* 人聲鏈：輕度無線電濾波，混入原聲，保留自然音色 */
   chain() { if (RD.ch) return RD.ch; const i = AC.createGain(), h = AC.createBiquadFilter(), l = AC.createBiquadFilter(), p = AC.createBiquadFilter(), d = AC.createGain(), o = AC.createGain(), c = AC.createDynamicsCompressor(); h.type = 'highpass'; h.frequency.value = 280; l.type = 'lowpass'; l.frequency.value = 4300; p.type = 'peaking'; p.frequency.value = 1900; p.gain.value = 4; d.gain.value = .3; o.gain.value = 1.05; i.connect(h); h.connect(p); p.connect(l); l.connect(o); i.connect(d); d.connect(o); o.connect(c); c.connect(AC.destination); return RD.ch = i; },
   play(m) { const b = RD.B[m.id], n = AC.createBufferSource(); n.buffer = b; n.connect(RD.chain()); n.start(AC.currentTime + .07); m.n = n; m.t = b.duration + .2; },
   talk(m) { RD.cur = m; RD.log.push(m.tx); m.el = 0; m.t = .6 + m.en.length / 14; if (m.id) RD.buf(m.id); RD.show(m); RD.click(1); RD.bed(1); },
   show() { },
   end() { RD.click(0); RD.bed(0); RD.cur = null; RD.gap = .25; RD.show(null); },
-  step(dt) { const m = RD.cur; if (m) { m.t -= dt; m.el += dt; if (save.sound && AC && !m.n && m.el < .8 && typeof RD.B[m.id] === 'object') RD.play(m); if (m.t <= 0) RD.end(); return; } if ((RD.gap -= dt) > 0 || save.sound && AC && !window.VOX && RD.ld && time - RD.t0 < 4) return; RD.q = RD.q.filter(q => q.pr > 1 || time - q.at < 6); const n = RD.q.shift(); if (n) RD.talk(n); },
+  step(dt) { const m = RD.cur; if (m) { m.t -= dt; m.el += dt; if (save.sound && AC && !m.n && m.el < .8 && typeof RD.B[m.id] === 'object') RD.play(m); if (m.t <= 0) RD.end(); return; } if ((RD.gap -= dt) > 0 || save.sound && AC && (WG.on && RD.ld && !window.VOX1 || CV.on && RD.l2 && !window.VOX2) && time - RD.t0 < 4) return; RD.q = RD.q.filter(q => q.pr > 1 || time - q.at < 6); const n = RD.q.shift(); if (n) RD.talk(n); },
   hush() { RD.q = []; const m = RD.cur; if (m) { if (m.n) try { m.n.stop(); } catch (e) { } RD.cur = null; RD.show(null); } RD.bed(0); }
 };
 
