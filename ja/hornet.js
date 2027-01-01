@@ -4,16 +4,16 @@ PLANES.push({ id: 'f18', ...({ ja: { brand: '双発艦上ジェット', name: 'F
 PLANES.forEach(p => { if (['a6', 'f4', 'f14'].includes(p.id)) p.nav = 1; });
 /* 服役多年的艦載機蒙皮：金屬底、褪色低視度灰、補漆塊、面板油漬、液壓油流痕、前緣掉漆露鋁、機砲與尾段燻黑、尾噴口鈦合金燒色 */
 function hornetSkin(K, o) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: o.env || 1.15 }), C = c => ({ value: new THREE.Color(c) }); m.userData.skin = 1; K.root.userData.mats.push(m);
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: o.env || 1.15 }), C = c => ({ value: new THREE.Color(c) }); m.userData.skin = 1; K.root.userData.mats.push(m); m.customProgramCacheKey = () => 'hs' + (o.cg || '') + (o.black || '') + (o.ag ? 'a' : '') + (o.ao ? 'o' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { N: { value: NOISE_TEX }, c1: C(o.c1), c2: C(o.c2), cb: C(o.belly), bl: { value: o.black ? 1 : 0 } });
     s.vertexShader = 'attribute vec3 aP,aN;varying vec3 vP,vA;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aP;vA=aN;');
     s.fragmentShader = `varying vec3 vP,vA;uniform sampler2D N;uniform vec3 c1,c2,cb;uniform float bl;float hR,hM,hL;vec2 hB;
     float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     float ed(float q,float w,float f){return (1.-smoothstep(w,w+f*1.3,q));}\n` + s.fragmentShader.replace('#include <color_fragment>', `
-    {vec3 a=normalize(vA);float up=abs(a.y),top=step(.5,a.y),bot=smoothstep(-.35,-.6,a.y),S=vP.z+10.6,X=abs(vP.x);vec2 q=up>.5?vec2(vP.x,S):vec2(vP.y*1.15+7.,S);vec2 fw=fwidth(q);float fa=1.-smoothstep(.06,.3,max(fw.x,fw.y));
+    {vec3 a=normalize(vA);float up=abs(a.y),top=step(.5,a.y),bot=smoothstep(-.35,-.6,a.y),S=vP.z+${(o.cg || 10.6).toFixed(1)},X=abs(vP.x);vec2 q=up>.5?vec2(vP.x,S):vec2(vP.y*1.15+7.,S);vec2 fw=fwidth(q);float fa=1.-smoothstep(.06,.3,max(fw.x,fw.y));
     /* 錯開排列的面板 */
-    float rw=up>.5?.94:.7,r=floor(q.x/rw),L=1.5+.9*h1(vec2(r,3.)),z=q.y+floor(h1(vec2(r,9.))*3.)*.5,cz=floor(z/L),fx=fract(q.x/rw),fz=fract(z/L);float h=h1(vec2(r,cz)),h2=h1(vec2(cz+4.,r));
+    float rw=(up>.5?.94:.7)*${(o.pk || 1).toFixed(2)},r=floor(q.x/rw),L=(1.5+.9*h1(vec2(r,3.)))*${(o.pk || 1).toFixed(2)},z=q.y+floor(h1(vec2(r,9.))*3.)*.5,cz=floor(z/L),fx=fract(q.x/rw),fz=fract(z/L);float h=h1(vec2(r,cz)),h2=h1(vec2(cz+4.,r));
     float dx=min(fx,1.-fx)*rw,dz=min(fz,1.-fz)*L,d=min(dx,dz);
     float n1=texture2D(N,q*vec2(.55,.1)).r,n2=texture2D(N,q*.055+.3).g,n3=texture2D(N,q*.42+.1).b,n4=texture2D(N,q*1.7).r,n5=texture2D(N,q*vec2(2.3,.16)+.5).g,n6=texture2D(N,vec2(q.x*1.9+h*3.,cz*.37+.21)).r;
     vec3 c=mix(c1,c2,smoothstep(.38,.62,n2));c=mix(c,cb,bot*.85);
@@ -28,15 +28,16 @@ function hornetSkin(K, o) {
     /* 由接縫往後拖的油痕 */
     float st=smoothstep(.44,.66,n6)*exp(-fz*L*1.15)*(.5+.9*n1);st=max(st,smoothstep(.47,.68,n5*.6+n1*.4)*.75);st*=.55+.75*bot+.3*smoothstep(7.,13.,S);st=clamp(st,0.,1.);c=mix(c,c*vec3(.44,.4,.35),st*.72);ro=mix(ro,.27,st*.55*step(.5,h)); /* 新漏的油較亮 */
     /* 機砲燻黑、翼根腳印、尾段煙塵 */
-    float gun=top*exp(-pow(vP.x/.17,2.))*smoothstep(1.2,1.7,S)*(1.-smoothstep(2.,4.1,S));c*=1.-.72*gun*(.6+.6*n1);
+    float gun=${o.gunS || 'top*exp(-pow(vP.x/.17,2.))*smoothstep(1.2,1.7,S)*(1.-smoothstep(2.,4.1,S))'};c*=1.-.72*gun*(.6+.6*n1);
     float wk=top*smoothstep(.45,.6,X)*(1.-smoothstep(1.7,2.5,X))*smoothstep(5.,6.5,S)*(1.-smoothstep(10.5,13.,S))*smoothstep(.36,.6,n3*.5+n4*.5);c*=1.-.44*wk;ro+=.22*wk;me-=.2*wk;
-    float so=smoothstep(12.8,17.2,S)*(1.-smoothstep(1.5,2.9,X))*(.45+.9*n1);c*=1.-clamp(.34*so,0.,.45);ro+=.1*so;
+    float so=smoothstep(12.8,17.2,S)*(1.-smoothstep(${o.sx || '1.5,2.9'},X))*(.45+.9*n1);c*=1.-clamp(.34*so,0.,.45);ro+=.1*so;
     /* 前緣與接縫掉漆，露出鋁 */
     float le=smoothstep(.55,.92,-a.z),sp=n4*.55+n3*.45,cp=smoothstep(.585,.63,n4*.7+n3*.3+le*.16+exp(-d*60.)*.07-.05*bl-.5*step(S,1.6)*le);cp*=max(le,.7*exp(-d*55.)*smoothstep(.5,.62,n3)*(1.-.7*bl));c=mix(c,vec3(.5,.51,.52),cp);ro=mix(ro,.24+.2*n4,cp);me=mix(me,1.,cp);
     /* 尾段鈦合金隔熱板 */
-    float ti=smoothstep(15.35,15.5,S)*(1.-smoothstep(1.2,1.3,X))*step(-.95,vP.y)*(1.-step(.5,vP.y))*(1.-bl);vec3 tc=mix(vec3(.3,.24,.19),vec3(.2,.22,.3),smoothstep(.35,.65,n1+.25*sin(S*5.)));c=mix(c,tc*(.7+.6*n3)*(1.-.5*ln),ti);ro=mix(ro,.3+.25*n3,ti);me=mix(me,1.,ti);
+    float ti=${o.ti || 'smoothstep(15.35,15.5,S)*(1.-smoothstep(1.2,1.3,X))*step(-.95,vP.y)*(1.-step(.5,vP.y))'}*(1.-bl);vec3 tc=mix(vec3(.3,.24,.19),vec3(.2,.22,.3),smoothstep(.35,.65,n1+.25*sin(S*5.)));c=mix(c,tc*(.7+.6*n3)*(1.-.5*ln),ti);ro=mix(ro,.3+.25*n3,ti);me=mix(me,1.,ti);
     /* 雷達罩是複合材料，不反光 */
     float rd=(1.-step(1.55,S))*(1.-bl);c=mix(c,c1*(.86+.2*n3)*(1.-.5*smoothstep(.55,.7,n5)),rd);me=mix(me,.05,rd);ro=mix(ro,.55,rd);
+    ${o.ao ? `c*=1.-clamp(${o.ao},0.,.7);` : ''}${o.ag ? `float ag=${o.ag};c=mix(c,vec3(.016,.018,.02)*(.8+.5*n3),ag);me=mix(me,0.,ag);ro=mix(ro,.72,ag);` : ''}
     hR=clamp(ro*mix(1.,.95,bl),.2,.95);hM=clamp(me,0.,1.);hL=ln;hB=(vec2(texture2D(N,q*.23+.02).r-texture2D(N,q*.23-.02).r,texture2D(N,q*vec2(.5,.33)+.02).g-texture2D(N,q*vec2(.5,.33)-.02).g)*.22+(vec2(h,h2)-.5)*.03)*(1.-rd);diffuseColor.rgb=c*mix(1.,1.14,hM);}`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=hR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=hM;')
     /* 反射方向朝下時映出較暗的海面或地面，天際線附近最亮，金屬感靠這道明暗交界 */
@@ -45,14 +46,17 @@ function hornetSkin(K, o) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 t=normalize(cross(normal,vec3(.31,.87,.37)));normal=normalize(normal+t*hB.x+cross(normal,t)*hB.y);}');
   }; return m;
 }
+function hornetTrim(K) {
+  /* 尾尖色塊與起落架也帶點油垢 */
+  K.pm.roughness = .38; K.pm.metalness = .35; K.pm.envMapIntensity = .9; K.white.color.set(0xb9bdbb); K.white.roughness = .42;
+  [K.pm, K.white].forEach(m => { m.onBeforeCompile = s => { s.uniforms.N = { value: NOISE_TEX }; s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;'); s.fragmentShader = 'varying vec3 vQ;uniform sampler2D N;\n' + s.fragmentShader.replace('#include <color_fragment>', '{vec2 q=vec2(vQ.y+vQ.x,vQ.z);float a=texture2D(N,q*vec2(1.9,.22)).r,b=texture2D(N,q*1.3+.4).g;diffuseColor.rgb*=1.-.5*smoothstep(.42,.68,a*.6+b*.4);}'); }; });
+}
 /* 標誌也跟著磨損 */
 function wornTex(t, k = 1) { const c = t.image, g = c.getContext('2d'), r = rng(c.width + k * 77), n = c.width * c.height / 420 * k; g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { g.globalAlpha = .25 + r() * .6; const x = r() * c.width, y = r() * c.height; if (r() < .3) g.fillRect(x, y, 6 + r() * 34, .8 + r() * 1.6); else { g.beginPath(); g.ellipse(x, y, .8 + r() * 3.4, .8 + r() * 2.4, r() * 3, 0, 7); g.fill(); } } g.globalAlpha = .12; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; t.needsUpdate = true; return t; }
 function buildF18(D, paint, fold) {
   const K = jetKit(D, paint, 10.6), { M, Z, mat, mk, rod, ball, body, flat, fin, wing, surf, lathe, dec, burnt, dark, white } = K;
   const sk = hornetSkin(K, { c1: 0x828c94, c2: 0x99a3aa, belly: 0xb0b8bb }), bk = hornetSkin(K, { c1: 0x23272b, c2: 0x33383d, belly: 0x30353a, black: 1, env: .9 });
-  /* 尾尖色塊與起落架也帶點油垢 */
-  K.pm.roughness = .38; K.pm.metalness = .35; K.pm.envMapIntensity = .9; K.white.color.set(0xb9bdbb); K.white.roughness = .42;
-  [K.pm, K.white].forEach(m => { m.onBeforeCompile = s => { s.uniforms.N = { value: NOISE_TEX }; s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;'); s.fragmentShader = 'varying vec3 vQ;uniform sampler2D N;\n' + s.fragmentShader.replace('#include <color_fragment>', '{vec2 q=vec2(vQ.y+vQ.x,vQ.z);float a=texture2D(N,q*vec2(1.9,.22)).r,b=texture2D(N,q*1.3+.4).g;diffuseColor.rgb*=1.-.5*smoothstep(.42,.68,a*.6+b*.4);}'); }; });
+  hornetTrim(K);
   const us = canvasTex(384, 200, g => { g.fillStyle = g.strokeStyle = '#2a3237'; g.lineWidth = 8; g.strokeRect(26, 72, 332, 56); g.fillRect(26, 92, 332, 16); g.beginPath(); g.arc(192, 100, 70, 0, 7); g.fill(); g.fillStyle = '#a7aeb2'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 25 : 64; g.lineTo(192 + Math.cos(a) * q, 100 + Math.sin(a) * q); } g.fill(); });
   /* 機身：細長鼻錐、背脊、扁寬後段 */
   body([[0, 0, .015, -.2, -.17, 2], [.5, 0, .17, -.37, -.01, 2], [1.5, 0, .37, -.55, .2, 2], [2.8, 0, .51, -.67, .4, 2.1], [4.4, 0, .6, -.74, .54, 2.3], [6.2, 0, .67, -.79, .64, 2.5], [8, 0, .8, -.82, .76, 2.5], [10, 0, .9, -.84, .76, 2.7], [12, 0, .95, -.84, .68, 3], [14, 0, .9, -.78, .58, 3.2], [16, 0, .66, -.6, .44, 3], [17.5, 0, .3, -.34, .2, 2.6]], sk);
