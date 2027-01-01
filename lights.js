@@ -64,7 +64,8 @@ function navLights(P) {
   P.updateMatrixWorld(true); const inv = P.matrixWorld.clone().invert(), v = new V3(), best = [[1e9], [1e9], [1e9]]; P.traverse(o => { if (!o.isMesh || o.material.transparent) return; for (let q = o; q; q = q.parent) if (q === P.userData.cock) return; const a = o.geometry.attributes.position; if (!a) return; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); [v.x, -v.x, -v.z].forEach((s, k) => { if (k === 2 && Math.abs(v.x) > .7) return; if (s < best[k][0] - 1e-4) best[k] = [s, o, i]; }); } });
   P.userData.nav = best.map(([, o, i], k) => { const G = navLamp(k, k === 2 ? .075 : .12); P.add(G); return { G, o, p: new V3().fromBufferAttribute(o.geometry.attributes.position, i), k }; });
 }
-function navStep() {
+function navStep() { navOf(P); WG.w.forEach(w => { if (w.m.visible) navOf(w.m); }); }
+function navOf(P) {
   const L = P && P.userData.nav; if (!L) return; const v = navStep.v ||= new V3(), n = SKIES[save.sky].ni || 0, q = navStep.m ||= new THREE.Matrix4(); q.copy(P.matrixWorld).invert(); L.forEach(l => { v.copy(l.p).applyMatrix4(l.o.matrixWorld); const d = v.distanceTo(cam.position); v.applyMatrix4(q); v.x += [-.06, .06, 0][l.k]; v.z += l.k === 2 ? .05 : 0; l.G.position.copy(v); navGlow(l.G, d, Math.max(n, W.R.storm ? .5 : 0), l.k); });
 }
 function lampStep() {

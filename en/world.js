@@ -94,7 +94,7 @@ const NOISE_TEX = (() => {
     for (let o = 0; o < 5; o++) { const f = 4 << o; a += tile(x, y, f, 3) * m; b += tile(x, y, f, 60) * m; c += tile(x, y, f * 2, 120) * m; m *= .56; }
     d[k] = clamp(128 + a * 190, 0, 255); d[k + 1] = clamp(128 + b * 190, 0, 255); d[k + 2] = clamp(128 + c * 210, 0, 255); d[k + 3] = 255;
   }
-  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 })();
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
 const PUFF = canvasTex(256, 256, (g, w) => { const r = rng(5); for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = r() * 62, x = 128 + Math.cos(a) * d * 1.05, y = 134 + Math.sin(a) * d * .55, q = 26 + r() * 34, gr = g.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, 'rgba(255,255,255,.17)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); } });
