@@ -26,7 +26,7 @@ const PAD = { x: 0, y: 0, r: 0, t: 0, v: [0, 0, 0, 0, 0], src: '', st: 'w', n: 0
     const g = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected && q.axes.length >= 4) : null; if (!g) { if (PAD.src === 'pad') { PAD.src = ''; PAD.v = [0, 0, 0, 0, 0]; } return; } if (PAD.src === 'dji') return;
     const a = g.axes, b = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4) ? 1 : 0; PAD.src = 'pad'; PAD.v = [-a[1], a[0], -a[3], a[2], 0]; if (mode !== 'fly') { PAD.pv = {}; return; }
     const e = (i, f) => { const v = b(i); if (v && !PAD.pv[i]) f(); PAD.pv[i] = v; }, h = (i, f) => { const v = b(i); if (v !== (PAD.pv[i] || 0)) f(!!v); PAD.pv[i] = v; };
-    e(9, pause); if (paused) return; h(7, v => WP.trig = v); h(4, v => WP.bbtn = v); h(6, v => K.KeyX = v ? 1 : 0); e(5, fireMissile); e(0, () => setGear(S.gear ? 0 : 1)); e(1, () => setFlap(S.flap ? 0 : 2)); e(2, () => setAuto(!auto)); e(3, nextCam);
+    e(9, pause); if (paused) return; h(7, v => WP.trig = v); h(4, v => WP.bbtn = v); h(6, v => K.KeyX = v ? 1 : 0); e(5, fireMissile); e(0, () => setGear(S.gear ? 0 : 1)); e(1, () => setFlap((S.flap + 1) % 3)); e(2, () => setAuto(!auto)); e(3, nextCam);
   },
   fl: () => save.padF == null ? 0 : save.padF,
   /* 每格呼叫：死區、柔化曲線、油門以速率增減（桿子會自動回中） */

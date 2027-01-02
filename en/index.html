@@ -144,7 +144,7 @@ body.ck.wg:not(.touch) #rad{bottom:auto;top:calc(104px + var(--t))}
 .thr{height:5px;background:rgba(13,20,21,.6);margin:8px 0 10px}.thr i{display:block;height:100%;background:var(--amber);width:0}
 .thrB{pointer-events:auto;cursor:pointer;padding:8px 0;margin:-4px 0;touch-action:none}.thrB .thr{margin:0;height:8px}.thrR{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;font-size:15px}.thrR button{pointer-events:auto;height:34px;padding:0 12px;border-radius:4px;background:rgba(13,20,21,.72)}.thrR small{font-size:13px;color:var(--dim);margin-left:6px}
 .flaps{display:flex;justify-content:flex-end;gap:5px;align-items:center;pointer-events:auto;font-size:14px;font-weight:700}
-.flaps button{min-width:44px;height:38px;background:rgba(13,20,21,.72);border-radius:4px;padding:0 9px}
+.flaps button{min-width:40px;height:38px;background:rgba(13,20,21,.72);border-radius:4px;padding:0 9px}
 .flaps button.on{background:var(--cream);color:var(--ink);text-shadow:none}
 .say{left:50%;top:24%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;transition:opacity .4s;opacity:0}
 .say b{font:900 clamp(26px,4.6vh,40px)/1.35 var(--sf);display:block}.say span{font-size:17px;font-weight:500}
@@ -191,7 +191,7 @@ body.ck.wg:not(.touch) #rad{bottom:auto;top:calc(104px + var(--t))}
   <div class="att"><canvas id="att" width="176" height="176"></canvas><div><b id="alt"></b><span id="agl"></span><div id="elv"><span id="elvT">Elevator neutral</span><small id="elvS"></small></div></div><div class="ebs"><button id="eUp" aria-label="Nose up">▲ Up</button><button id="eDn" aria-label="Nose down">▼ Down</button></div></div>
   <canvas id="tmap" width="360" height="400" aria-hidden="true"></canvas>
   <canvas class="prof" id="prof" width="880" height="128"></canvas>
-  <div class="spd"><b id="spd">0</b><em>kt</em><div class="thrB" id="thrB"><div class="thr"><i id="thr"></i></div></div><div class="thrR"><span id="thrT">Power 0%</span><button id="aIdle">Idle<small>Z</small></button></div><div class="flaps" id="flaps"><span>Flaps</span><button>Up</button><button>Down</button></div></div>
+  <div class="spd"><b id="spd">0</b><em>kt</em><div class="thrB" id="thrB"><div class="thr"><i id="thr"></i></div></div><div class="thrR"><span id="thrT">Power 0%</span><button id="aIdle">Idle<small>Z</small></button></div><div class="flaps" id="flaps"><span>Flaps</span><button>Up</button><button>1</button><button>2</button></div></div>
   <div class="glide" id="glide"></div>
   <canvas id="wsk" width="184" height="242"></canvas><div class="acts"><button id="aMsl" hidden>Missiles<small>G</small><b id="mslN">6</b></button><button id="aBmb" hidden>Bombs<small>B</small><b id="bmbN">12</b></button><button id="aGun" hidden>Guns<small>Space</small><b id="gunN">1174</b></button><button id="aGear">Gear<small>L</small><b id="gearT">Down</b></button><button id="aFlap">Flaps<small>F</small><b id="flapT">Up</b></button></div><div class="wgb"><button id="aWg"> <small>V</small><b></b></button><button id="aFm"> <small>N</small><b></b></button></div>
   <div id="ball" hidden><i></i><b></b><i></i></div><div id="rad" role="status"><b></b><span></span></div><button id="wgSk" type="button" hidden></button><i class="wtag" id="tg2" hidden></i><i class="wtag" id="tg3" hidden></i>
@@ -252,50 +252,50 @@ body.ck:not(.touch) .att,body.ck:not(.touch) .spd,.ck .prof{visibility:hidden}bo
 <dialog id="dlg"><div class="dlg" id="dlgC"></div></dialog>
 
 <script src="three.min.js"></script>
-<script src="world.js?v=87"></script>
-<script src="city.js?v=87"></script>
-<script src="coast.js?v=87"></script>
-<script src="isle.js?v=87"></script>
-<script src="bay.js?v=87"></script>
-<script src="fire.js?v=87"></script>
-<script src="tamsui.js?v=87"></script>
-<script src="north.js?v=87"></script>
-<script src="wind.js?v=87"></script>
-<script src="plane.js?v=87"></script>
-<script src="t34.js?v=87"></script>
-<script src="a10.js?v=87"></script>
-<script src="jets.js?v=87"></script>
-<script src="hornet.js?v=87"></script>
-<script src="tomcat.js?v=87"></script>
-<script src="c119.js?v=87"></script>
-<script src="rescue.js?v=87"></script>
-<script src="warbirds.js?v=87"></script>
-<script src="hog.js?v=87"></script>
-<script src="cessna.js?v=87"></script>
-<script src="sfcity.js?v=87"></script>
-<script src="sf.js?v=87"></script>
-<script src="istanbul.js?v=87"></script>
-<script src="typhoon.js?v=87"></script>
-<script src="jiufen.js?v=87"></script>
-<script src="forest.js?v=87"></script>
-<script src="fuji.js?v=87"></script>
-<script src="nepal.js?v=87"></script>
-<script src="himlake.js?v=87"></script>
-<script src="gcdem.js?v=87"></script>
-<script src="canyon.js?v=87"></script>
-<script src="gcriver.js?v=87"></script>
-<script src="cvdem.js?v=87"></script>
-<script src="crew.js?v=87"></script>
-<script src="carrier.js?v=87"></script>
-<script src="tainan.js?v=87"></script><script src="tainan2.js?v=87"></script><script src="game.js?v=87"></script>
-<script src="lights.js?v=87"></script>
-<script src="range.js?v=87"></script>
-<script src="cockpit.js?v=87"></script>
-<script src="radio.js?v=87"></script>
-<script src="radio2.js?v=87"></script>
-<script src="wing.js?v=87"></script>
-<script src="sound.js?v=87"></script>
-<script src="pad.js?v=87"></script>
-<script src="boot.js?v=87"></script>
+<script src="world.js?v=88"></script>
+<script src="city.js?v=88"></script>
+<script src="coast.js?v=88"></script>
+<script src="isle.js?v=88"></script>
+<script src="bay.js?v=88"></script>
+<script src="fire.js?v=88"></script>
+<script src="tamsui.js?v=88"></script>
+<script src="north.js?v=88"></script>
+<script src="wind.js?v=88"></script>
+<script src="plane.js?v=88"></script>
+<script src="t34.js?v=88"></script>
+<script src="a10.js?v=88"></script>
+<script src="jets.js?v=88"></script>
+<script src="hornet.js?v=88"></script>
+<script src="tomcat.js?v=88"></script>
+<script src="c119.js?v=88"></script>
+<script src="rescue.js?v=88"></script>
+<script src="warbirds.js?v=88"></script>
+<script src="hog.js?v=88"></script>
+<script src="cessna.js?v=88"></script>
+<script src="sfcity.js?v=88"></script>
+<script src="sf.js?v=88"></script>
+<script src="istanbul.js?v=88"></script>
+<script src="typhoon.js?v=88"></script>
+<script src="jiufen.js?v=88"></script>
+<script src="forest.js?v=88"></script>
+<script src="fuji.js?v=88"></script>
+<script src="nepal.js?v=88"></script>
+<script src="himlake.js?v=88"></script>
+<script src="gcdem.js?v=88"></script>
+<script src="canyon.js?v=88"></script>
+<script src="gcriver.js?v=88"></script>
+<script src="cvdem.js?v=88"></script>
+<script src="crew.js?v=88"></script>
+<script src="carrier.js?v=88"></script>
+<script src="tainan.js?v=88"></script><script src="tainan2.js?v=88"></script><script src="game.js?v=88"></script>
+<script src="lights.js?v=88"></script>
+<script src="range.js?v=88"></script>
+<script src="cockpit.js?v=88"></script>
+<script src="radio.js?v=88"></script>
+<script src="radio2.js?v=88"></script>
+<script src="wing.js?v=88"></script>
+<script src="sound.js?v=88"></script>
+<script src="pad.js?v=88"></script>
+<script src="boot.js?v=88"></script>
 </body>
 </html>

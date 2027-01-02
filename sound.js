@@ -21,3 +21,24 @@ Object.assign(SND, { el: null, ct: -1, at: 0,
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, () => SND.wake(), { capture: true, passive: true }));
 addEventListener('visibilitychange', () => { if (document.hidden) { if (SND.el) SND.el.pause(); } else if (AC && save.sound && AC.state !== 'running') AC.resume().catch(() => { }); });
 $('bSnd').textContent = SND.b; $('bSnd').onclick = SND.test;
+
+/* ───── 襟翼與尾艙門的作動聲 ───── */
+const DOR = { zh: { op: '尾艙門開啟', cl: '尾艙門關閉', low: '高度太低，先爬升再開艙門', man: '<h3>HC-130 尾艙門</h3><p>起飛和降落時尾艙門都關著。爬升到安全高度、接近待救目標時會自動打開，投完離開後自動關上。離目標還遠時按 B，會先開艙門，全開後再投出物資。</p>' }, ja: { op: '後部ドアを開きます', cl: '後部ドアを閉じます', low: '高度が低すぎます。上昇してから開きます', man: '<h3>HC-130 の後部ドア</h3><p>離着陸のあいだは閉じています。安全な高度まで上がり、救助する相手に近づくと自動で開き、投下して離れると閉じます。遠くで B を押すと、ドアが全開になってから物資を投下します。</p>' }, en: { op: 'Ramp opening', cl: 'Ramp closing', low: 'Too low. Climb before opening the ramp', man: '<h3>HC-130 cargo ramp</h3><p>The ramp stays shut for takeoff and landing. It opens by itself once you are at a safe height and close to someone who needs help, then shuts after the drop. Press B farther out and the ramp opens first, then the supplies go when it is fully open.</p>' } }[{ ja: 'ja', en: 'en' }[document.documentElement.lang] || 'zh'];
+const FLT = 1.5; /* 襟翼每段作動秒數 */
+/* k：f 襟翼（電動馬達＋螺桿）、d 艙門（液壓泵＋門外風聲）。up＝打開或放下 */
+function actSound(ctx, out, k, up, dur) {
+  const t = ctx.currentTime + .02, e = t + dur, bus = ctx.createGain(), d = k === 'd'; bus.gain.value = d ? 1.1 : 1.2; bus.connect(out);
+  const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), x = nb.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+  const hit = (at, f, q, v, len) => { const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = nb; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.0008, at + len); n.connect(b); b.connect(g); g.connect(bus); n.start(at, Math.random() * .5); n.stop(at + len); };
+  const thud = (at, f, v, len) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * .5, at + len); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.0008, at + len); o.connect(g); g.connect(bus); o.start(at); o.stop(at + len); };
+  const env = (g, v, a, r) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, Math.max(t + a, e - r)); g.gain.linearRampToValueAtTime(0, e); };
+  hit(t, d ? 1400 : 2600, 2.5, .6, .05); if (d) thud(t, 120, .7, .2); /* 手柄入段／解鎖 */
+  const m = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = d ? 1000 : 2600; env(m, d ? .3 : .2, .12, .1); lp.connect(m); m.connect(bus);
+  const f0 = d ? 118 : 430, f1 = f0 * (up ? .9 : 1.12); (d ? [[1, 'sawtooth', .6], [2.01, 'square', .2], [3.98, 'triangle', .25]] : [[1, 'sawtooth', .34], [1.5, 'triangle', .5], [3.02, 'sine', .3]]).forEach(([r, ty, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = ty; o.frequency.setValueAtTime(f0 * r * .5, t); o.frequency.exponentialRampToValueAtTime(f0 * r, t + .16); o.frequency.linearRampToValueAtTime(f1 * r, e - .08); o.frequency.exponentialRampToValueAtTime(f1 * r * .6, e); g.gain.value = v; o.connect(g); g.connect(lp); o.start(t); o.stop(e + .03); });
+  const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = nb; n.loop = true; b.type = 'bandpass'; b.Q.value = .7; b.frequency.setValueAtTime(d ? 420 : 700, t); b.frequency.linearRampToValueAtTime(up ? (d ? 900 : 1100) : (d ? 260 : 500), e); const a0 = up ? .04 : d ? .55 : .28, a1 = up ? (d ? .6 : .32) : .03; g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(a0, t + .1); g.gain.linearRampToValueAtTime(a1, e); g.gain.linearRampToValueAtTime(0, e + .35); n.connect(b); b.connect(g); g.connect(bus); n.start(t); n.stop(e + .4); /* 氣流：放下時變大，收起時變小 */
+  if (!d) for (let a = t + .14; a < e - .08; a += .062) hit(a, 1700, 6, .12, .025); /* 螺桿 */
+  thud(e, d ? 82 : 150, d ? .95 : .6, d ? .34 : .14); hit(e, d ? 480 : 950, 1.6, d ? .7 : .45, .09); return bus;
+}
+function actSnd(k, up, dur) { if (!AC || !save.sound || !snd.m || mode !== 'fly') return; const s = k === 'd' ? 'dr' : 'fl', old = snd[s]; if (old) { old.gain.setTargetAtTime(0, AC.currentTime, .02); setTimeout(() => old.disconnect(), 200); } snd[s] = actSound(AC, snd.m, k, up, Math.max(.3, dur)); }
+function flapSnd(up) { actSnd('f', up, Math.abs(S.flap - (S.fpos || 0)) * FLT); }
+function doorSnd(up) { actSnd('d', up, (up ? 1 - S.door : S.door) * DOOR.T); }
